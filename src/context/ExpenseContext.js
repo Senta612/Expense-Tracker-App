@@ -1,3 +1,5 @@
+import { createQueue, currencyCode, validateRows, splitMoney } from '../ledger';
+import { Button, View, Text } from 'react-native';
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -41,6 +43,10 @@ export const ExpenseProvider = ({ children }) => {
   };
 
   // --- 2. CORE DATA STATE ---
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const ledger = React.useRef([]);
+  const enqueue = React.useRef(createQueue()).current;
   const [expenses, setExpenses] = useState([]);
   const [username, setUsername] = useState('User');
   const [currency, setCurrency] = useState('₹');
@@ -70,13 +76,20 @@ export const ExpenseProvider = ({ children }) => {
       if (!hasSeenTutorial) setIsFirstLaunch(true);
 
       const storedExpenses = await AsyncStorage.getItem('expenses');
-      if (storedExpenses) setExpenses(JSON.parse(storedExpenses));
+
 
       const storedName = await AsyncStorage.getItem('username');
       if (storedName) setUsername(storedName);
 
       const storedCurrency = await AsyncStorage.getItem('currency');
-      if (storedCurrency) setCurrency(storedCurrency);
+      const symbol = storedCurrency || '?';
+      setCurrency(symbol);
+      const rows = JSON.parse(storedExpenses ?? '[]').map(row => ({
+        ...row, id: String(row.id ?? ''), amount: Number(row.amount),
+        type: row.type || 'expense', currencyCode: row.currencyCode ?? currencyCode(symbol)
+      }));
+      ledger.current = validateRows(rows, currencyCode(symbol));
+      setExpenses(rows);
 
       const storedBudget = await AsyncStorage.getItem('budget');
       if (storedBudget) setBudget(storedBudget);
@@ -95,9 +108,11 @@ export const ExpenseProvider = ({ children }) => {
 
       const storedUpi = await AsyncStorage.getItem('upiApps');
       if (storedUpi) setUpiApps(JSON.parse(storedUpi));
+      setReady(true);
 
     } catch (e) {
-      console.error("Failed to load data", e);
+      setFailed(true);
+      return;
     }
     // Request notification permissions so budget alerts can be delivered
     try {
@@ -166,7 +181,7 @@ export const ExpenseProvider = ({ children }) => {
         await Notifications.scheduleNotificationAsync({
           content: {
             title: "⚠️ Budget Exceeded!",
-            body: `You have spent ${currency}${spent.toLocaleString('en-IN')}, which is over your ${budgetPeriod} limit of ${currency}${totalLimit.toLocaleString('en-IN')}.`,
+            body: `You have spent ${currency}${spent.toLocaleString(undefined)}, which is over your ${budgetPeriod} limit of ${currency}${totalLimit.toLocaleString(undefined)}.`,
             sound: true,
             priority: Notifications.AndroidNotificationPriority.HIGH,
           },
@@ -189,63 +204,51 @@ export const ExpenseProvider = ({ children }) => {
   };
 
   // --- 7. ACTIONS (CRUD) ---
-  const addExpense = async (newExpense) => {
-    const expenseWithType = {
-      ...newExpense,
-      type: newExpense.type || 'expense'
-    };
+  const commit = (transform, notify = false) => enqueue(async () => {
+    const code = currencyCode(currency);
+    const next = validateRows(transform(ledger.current, code), code);
+    await AsyncStorage.setItem('expenses', JSON.stringify(next));
+    ledger.current = next;
+    setExpenses(next);
+    if (notify) checkBudgetAndNotify(next);
+  });
 
-    // ✨ FIX: Use functional state update to prevent race conditions
-    setExpenses(prevExpenses => {
-      const updated = [expenseWithType, ...prevExpenses];
-      AsyncStorage.setItem('expenses', JSON.stringify(updated));
-      if (expenseWithType.type === 'expense') checkBudgetAndNotify(updated);
-      return updated;
+  const addMultipleExpenses = rows => commit((previous, code) => {
+    const entries = rows.map(row => {
+      if (!row.currencyCode) splitMoney(row.amount, 1, code);
+      return { ...row, type: row.type || 'expense', currencyCode: row.currencyCode ?? code };
     });
+    return [...entries, ...previous];
+  }, rows.some(row => row.type !== 'income'));
+
+  const addExpense = row => addMultipleExpenses([row]);
+  const deleteExpense = id => {
+    const ids = new Set(Array.isArray(id) ? id : [id]);
+    return commit(rows => rows.filter(row => !ids.has(row.id)));
   };
 
-  // ✨ NEW: Safely add multiple expenses at once
-  const addMultipleExpenses = async (newExpensesArray) => {
-    const formattedExpenses = newExpensesArray.map(exp => ({
-      ...exp,
-      type: exp.type || 'expense'
-    }));
+  const editExpense = entry => commit((rows, code) => {
+    const index = rows.findIndex(row => row.id === entry.id);
+    if (index < 0) throw new Error('Transaction missing');
+    if (entry.amount !== rows[index].amount) splitMoney(entry.amount, 1, code);
+    return rows.map(row => row.id === entry.id ? { ...row, ...entry } : row);
+  }, entry.type !== 'income');
 
-    setExpenses(prevExpenses => {
-      const updated = [...formattedExpenses, ...prevExpenses];
-      AsyncStorage.setItem('expenses', JSON.stringify(updated));
-      checkBudgetAndNotify(updated); // Check budget once after bulk add
-      return updated;
-    });
-  };
-
-  const deleteExpense = async (id) => {
-    setExpenses(prevExpenses => {
-      const updated = prevExpenses.filter(e => e.id !== id);
-      AsyncStorage.setItem('expenses', JSON.stringify(updated));
-      return updated;
-    });
-  };
-
-  const editExpense = async (updatedExpense) => {
-    setExpenses(prevExpenses => {
-      const updated = prevExpenses.map(e => e.id === updatedExpense.id ? updatedExpense : e);
-      AsyncStorage.setItem('expenses', JSON.stringify(updated));
-      if (updatedExpense.type === 'expense') checkBudgetAndNotify(updated);
-      return updated;
-    });
-  };
+  const restoreTransactions = rows => commit(previous => {
+    if (previous.length) throw new Error('Ledger must be empty');
+    return rows;
+  });
 
   const clearAllData = async () => {
-    setExpenses([]);
-    await AsyncStorage.removeItem('expenses');
-    setIsFirstLaunch(true);
-    await AsyncStorage.removeItem('hasSeenTutorial');
+    await commit(() => []);
   };
 
-  // --- 8. SETTINGS ACTIONS ---
   const updateTheme = async (mode) => { setThemeMode(mode); await AsyncStorage.setItem('themeMode', mode); };
-  const updateCurrency = async (symbol) => { setCurrency(symbol); await AsyncStorage.setItem('currency', symbol); };
+  const updateCurrency = symbol => enqueue(async () => {
+    if (ledger.current.length || !currencyCode(symbol)) throw new Error('Currency locked');
+    await AsyncStorage.setItem('currency', symbol);
+    setCurrency(symbol);
+  });
   const updateUsername = async (name) => { setUsername(name); await AsyncStorage.setItem('username', name); };
   const updateBudget = async (amount) => { setBudget(amount); await AsyncStorage.setItem('budget', amount); };
 
@@ -348,7 +351,7 @@ export const ExpenseProvider = ({ children }) => {
       .reduce((sum, item) => sum + parseFloat(item.amount), 0);
 
     const baseBudget = parseFloat(budget) || 0;
-    const availableBalance = (baseBudget + incomeThisPeriod) - spentThisPeriod;
+    const availableBalance = Number((baseBudget + incomeThisPeriod - spentThisPeriod).toFixed(2));
 
     return { spentThisPeriod, incomeThisPeriod, availableBalance, budgetPeriod };
   };
@@ -358,6 +361,13 @@ export const ExpenseProvider = ({ children }) => {
       .filter(item => item.type === 'expense' || !item.type)
       .reduce((sum, item) => sum + parseFloat(item.amount), 0);
   };
+
+  if (!ready) return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+      <Text>{failed ? 'Could not read saved data.' : 'Loading?'}</Text>
+      {failed && <Button title="Retry" onPress={() => { setFailed(false); loadData(); }} />}
+    </View>
+  );
 
   return (
     <ExpenseContext.Provider value={{
@@ -369,7 +379,7 @@ export const ExpenseProvider = ({ children }) => {
       isFirstLaunch,
 
       updateUsername, updateCurrency, updateBudget, updateBudgetConfig, updateTheme,
-      addExpense, addMultipleExpenses, deleteExpense, editExpense, clearAllData, // ✨ EXPORTED NEW FUNCTION
+      addExpense, addMultipleExpenses, deleteExpense, editExpense, clearAllData, restoreTransactions, // ✨ EXPORTED NEW FUNCTION
       addCategory, removeCategory, addPaymentMode, removePaymentMode, addUpiApp, removeUpiApp, completeTutorial,
 
       getFilteredExpenses, getTotalSpent, getBalanceData

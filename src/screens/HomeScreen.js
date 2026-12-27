@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, StatusBar, TextInput, LayoutAnimation, Platform, UIManager, Animated, Modal, Dimensions, Easing } from 'react-native';
+import { Alert, View, FlatList, StyleSheet, TouchableOpacity, StatusBar, TextInput, LayoutAnimation, Platform, UIManager, Animated, Modal, Dimensions, Easing } from 'react-native';
 import { Text, FAB, IconButton, Surface, Portal, Button, Avatar, SegmentedButtons } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpenses } from '../context/ExpenseContext';
@@ -35,7 +35,7 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
     }
 
     const dateObj = new Date(item.date);
-    const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+    const dayName = dateObj.toLocaleDateString(undefined, { weekday: 'short' });
     const dateNum = dateObj.getDate();
 
     if (isWeekFilter) return <Text style={[styles.dateTextBig, { color: colors.text }]}>{dayName}</Text>;
@@ -65,9 +65,9 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[styles.itemAmount, { color: isIncome ? colors.success : colors.error }]}>
-              {isIncome ? '+' : '-'}{currency}{item.amount}
+              {isIncome ? '+' : '-'}{new Intl.NumberFormat(undefined, { style: 'currency', currency: item.currencyCode }).format(item.amount)}
             </Text>
-            {isOpen ? <IconButton icon="chevron-up" size={20} iconColor={colors.primary} style={{ margin: 0, marginTop: 4 }} /> : <Text style={{ fontSize: 10, color: colors.textSec, marginTop: 4 }}>{new Date(item.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>}
+            {isOpen ? <IconButton icon="chevron-up" size={20} iconColor={colors.primary} style={{ margin: 0, marginTop: 4 }} /> : <Text style={{ fontSize: 14, color: colors.textSec, marginTop: 4 }}>{new Date(item.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>}
           </View>
         </TouchableOpacity>
 
@@ -76,14 +76,14 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.textSec, fontSize: 10, marginBottom: 2 }}>CATEGORY</Text>
+                <Text style={{ color: colors.textSec, fontSize: 14, marginBottom: 2 }}>CATEGORY</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Avatar.Icon size={20} icon={renderIcon()} style={{ backgroundColor: 'transparent', marginRight: 0 }} color={isIncome ? colors.success : colors.primary} />
                   <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 13 }}>{item.category}</Text>
                 </View>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.textSec, fontSize: 10, marginBottom: 2 }}>PAYMENT</Text>
+                <Text style={{ color: colors.textSec, fontSize: 14, marginBottom: 2 }}>PAYMENT</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <IconButton icon="credit-card-outline" size={18} iconColor={colors.primary} style={{ margin: 0, marginRight: 0, marginLeft: -8 }} />
                   <Text style={{ color: colors.text, fontWeight: 'bold', fontSize: 13 }}>{item.paymentMode || 'UPI'}</Text>
@@ -91,15 +91,15 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
               </View>
             </View>
             <View style={{ marginBottom: 15 }}>
-              <Text style={{ color: colors.textSec, fontSize: 10, marginBottom: 2 }}>FULL DATE</Text>
+              <Text style={{ color: colors.textSec, fontSize: 14, marginBottom: 2 }}>FULL DATE</Text>
               <Text style={{ color: colors.text, fontSize: 13, fontWeight: '500' }}>{new Date(item.date).toDateString()} at {new Date(item.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
             </View>
             {item.description ? (
               <View style={styles.noteBox}>
-                <Text style={{ color: colors.textSec, fontSize: 10, marginBottom: 4, fontWeight: 'bold' }}>NOTE</Text>
+                <Text style={{ color: colors.textSec, fontSize: 14, marginBottom: 4, fontWeight: 'bold' }}>NOTE</Text>
                 <Text style={{ color: colors.text, fontSize: 14, lineHeight: 20 }}>{item.description}</Text>
               </View>
-            ) : <Text style={{ color: colors.textSec, fontSize: 12, fontStyle: 'italic', marginBottom: 15 }}>No notes added.</Text>}
+            ) : <Text style={{ color: colors.textSec, fontSize: 14, fontStyle: 'italic', marginBottom: 15 }}>No notes added.</Text>}
             <View style={styles.actionRow}>
               <Button mode="outlined" onPress={() => onDelete(item)} style={{ flex: 1, borderColor: colors.error, borderRadius: 12, marginRight: 10, borderWidth: 1 }} textColor={colors.error} icon="trash-can-outline">Delete</Button>
               <Button mode="contained" onPress={() => onEdit(item)} style={{ flex: 1, borderRadius: 12 }} buttonColor={colors.primary} textColor="#FFF" icon="pencil">Edit</Button>
@@ -415,10 +415,30 @@ export default function HomeScreen({ navigation }) {
   const animateLayout = () => { LayoutAnimation.configureNext({ duration: 300, create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity }, update: { type: LayoutAnimation.Types.easeInEaseOut }, delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity } }); };
 
   const confirmDelete = (item) => { setItemToDelete(item); setDeleteVisible(true); };
-  const performDelete = () => { if (itemToDelete) { setDeleteVisible(false); setUndoData(itemToDelete); setTimeout(() => { animateLayout(); deleteExpense(itemToDelete.id); setItemToDelete(null); setExpandedId(null); showUndo(); }, 200); } };
+  const performDelete = async () => {
+    if (!itemToDelete) return;
+    setDeleteVisible(false);
+    try {
+      await deleteExpense(itemToDelete.id);
+      setUndoData(itemToDelete);
+      setItemToDelete(null);
+      setExpandedId(null);
+      showUndo();
+    } catch {
+      Alert.alert('Delete failed', 'Please retry.');
+    }
+  };
   const showUndo = () => { Animated.spring(undoAnim, { toValue: 0, useNativeDriver: true }).start(); setTimeout(() => hideUndo(), 4000); };
   const hideUndo = () => { Animated.timing(undoAnim, { toValue: 150, duration: 300, useNativeDriver: true }).start(() => setUndoData(null)); };
-  const handleUndo = () => { if (undoData) { animateLayout(); addExpense(undoData); hideUndo(); } };
+  const handleUndo = async () => {
+    if (!undoData) return;
+    try {
+      await addExpense(undoData);
+      hideUndo();
+    } catch {
+      Alert.alert('Undo failed', 'Please retry.');
+    }
+  };
 
   const handleSaveBudget = () => {
     updateBudgetConfig(tempBudget, tempPeriod);
@@ -486,12 +506,12 @@ export default function HomeScreen({ navigation }) {
               <Text style={[styles.balanceLabel, { color: colors.textSec, marginBottom: 0 }]}>Spent ({budgetPeriod})</Text>
               <IconButton icon="pencil" size={12} iconColor={colors.textSec} style={{ margin: 0, marginLeft: 2 }} />
             </View>
-            <Text style={[styles.balanceAmount, { color: colors.error }]}>-{currency}{spentThisPeriod.toLocaleString('en-IN')}</Text>
+            <Text style={[styles.balanceAmount, { color: colors.error }]}>-{currency}{spentThisPeriod.toLocaleString(undefined)}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[styles.balanceLabel, { color: colors.textSec }]}>Available Limit</Text>
             <Text style={[styles.balanceAmount, { color: availableBalance < 0 ? colors.error : colors.success }]}>
-              {currency}{availableBalance.toLocaleString('en-IN')}
+              {currency}{availableBalance.toLocaleString(undefined)}
             </Text>
           </View>
         </Surface>
@@ -527,7 +547,7 @@ export default function HomeScreen({ navigation }) {
 
       {/* ✨ THE SORT MENU POPUP */}
       <PopupMenu visible={showSortModal} onClose={() => setShowSortModal(false)} triggerRef={sortBtnRef} colors={colors}>
-        <Text style={{ fontSize: 12, fontWeight: 'bold', color: colors.textSec, marginLeft: 12, marginBottom: 5, textTransform: 'uppercase' }}>Sort By</Text>
+        <Text style={{ fontSize: 14, fontWeight: 'bold', color: colors.textSec, marginLeft: 12, marginBottom: 5, textTransform: 'uppercase' }}>Sort By</Text>
         <SortOption label="Recent First" type="RECENT" icon="sort-calendar-descending" />
         <SortOption label="Oldest First" type="OLD" icon="calendar-arrow-right" />
         <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 5, opacity: 0.5 }} />
@@ -571,7 +591,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 26, fontWeight: '800', marginLeft: 15 },
   chartButton: { borderRadius: 50, padding: 6, elevation: 3 },
   balanceCard: { marginHorizontal: 24, marginBottom: 15, padding: 20, borderRadius: 16, elevation: 2, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  balanceLabel: { fontSize: 12, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  balanceLabel: { fontSize: 14, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
   balanceAmount: { fontSize: 26, fontWeight: '800' },
   searchContainer: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 24, marginBottom: 15, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16, elevation: 2 },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8, marginLeft: 5 },
@@ -581,9 +601,9 @@ const styles = StyleSheet.create({
   iconBox: { width: 56, height: 56, borderRadius: 18, justifyContent: 'center', alignItems: 'center', marginRight: 15 },
   dateTextBig: { fontSize: 14, fontWeight: 'bold' },
   dateTextNum: { fontSize: 16, fontWeight: 'bold', lineHeight: 18 },
-  dateTextDay: { fontSize: 10, fontWeight: '600', textTransform: 'uppercase' },
+  dateTextDay: { fontSize: 14, fontWeight: '600', textTransform: 'uppercase' },
   itemTitle: { fontSize: 16, fontWeight: '600' },
-  itemCategory: { fontSize: 12, marginTop: 2 },
+  itemCategory: { fontSize: 14, marginTop: 2 },
   itemAmount: { fontSize: 16, fontWeight: '700' },
   expandedContent: { paddingHorizontal: 16, paddingBottom: 20 },
   inputContainer: { borderRadius: 16, overflow: 'hidden', padding: 15, marginBottom: 12 },

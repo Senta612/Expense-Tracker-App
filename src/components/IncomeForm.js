@@ -21,7 +21,7 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
     const remainingAfter = availableBalance + enteredAmount;
 
     const handleSave = () => {
-        if (!name || !amount) { onSaveData({ error: "Enter Title & Amount" }); return; }
+        if (!name.trim() || !/^\d*\.?\d+$/.test(amount) || Number(amount) <= 0) { onSaveData({ error: "Enter Title & Amount" }); return; }
         setIsSaving(true);
         const payload = {
             id: initialData ? initialData.id : Date.now().toString(),
@@ -44,9 +44,9 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
             <AmountInput amount={amount} setAmount={setAmount} currency={currency} isIncome={true} color="#00C853" />
 
             <View style={styles.liveCalc}>
-                <Text style={{ color: colors.textSec }}>Balance: {currency}{availableBalance.toLocaleString('en-IN')}</Text>
+                <Text style={{ color: colors.textSec }}>Balance: {currency}{availableBalance.toLocaleString(undefined)}</Text>
                 <Text style={{ color: colors.textSec }}> → </Text>
-                <Text style={{ color: '#00C853', fontWeight: 'bold' }}>After: {currency}{remainingAfter.toLocaleString('en-IN')}</Text>
+                <Text style={{ color: '#00C853', fontWeight: 'bold' }}>After: {currency}{remainingAfter.toLocaleString(undefined)}</Text>
             </View>
 
             <Surface style={[styles.formSection, { backgroundColor: colors.surface }]}>

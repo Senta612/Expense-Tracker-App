@@ -1,3 +1,7 @@
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import * as Picker from 'expo-document-picker';
+import { symbols, currencyCode, csv, parseBackup } from '../ledger';
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { Text, Button, Surface, IconButton, Chip, Menu, Divider } from 'react-native-paper';
@@ -6,7 +10,7 @@ import { useExpenses } from '../context/ExpenseContext';
 
 export default function SettingsScreen({ navigation }) {
   const {
-    username, updateUsername, clearAllData,
+    expenses, restoreTransactions, username, updateUsername, clearAllData,
     currency, updateCurrency,
     upiApps, addUpiApp, removeUpiApp,
     categories, addCategory, removeCategory,
@@ -27,7 +31,53 @@ export default function SettingsScreen({ navigation }) {
   const openMenu = () => setVisibleMenu(true);
   const closeMenu = () => setVisibleMenu(false);
 
-  const CURRENCY_OPTIONS = ['₹', '$', '€', '£', '¥'];
+  const code = currencyCode(currency);
+  const [busy, setBusy] = useState(false);
+
+  const exportFile = async format => {
+    setBusy(true);
+    let file;
+    try {
+      if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing unavailable');
+      file = new File(Paths.cache, 'transactions-' + Date.now() + '.' + format);
+      file.create();
+      file.write(format === 'csv' ? csv(expenses) : JSON.stringify({
+        version: 1, currencyCode: code, transactions: expenses
+      }));
+      await Sharing.shareAsync(file.uri, { mimeType: format === 'csv' ? 'text/csv' : 'application/json' });
+    } catch {
+      showAlert('Export failed', 'Check available storage and sharing access.');
+    } finally {
+      setBusy(false);
+      if (file?.exists) file.delete();
+    }
+  };
+
+  const importFile = async () => {
+    let copy;
+    setBusy(true);
+    try {
+      const result = await Picker.getDocumentAsync({ copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const file = new File(result.assets[0].uri);
+      if (file.uri.startsWith(Paths.cache.uri + "/")) copy = file;
+      if (file.size > 5000000) throw new Error('Too large');
+      const rows = parseBackup(await file.text(), code);
+      showAlert('Restore transactions?', 'Import ' + rows.length + ' records in ' + code + '?', async () => {
+        try {
+          await restoreTransactions(rows);
+          showAlert('Restored', rows.length + ' transactions imported.');
+        } catch {
+          showAlert('Restore failed', 'Check available storage and ensure the ledger is empty.');
+        }
+      });
+    } catch {
+      showAlert('Cannot open backup', 'Choose a valid JSON backup under 5 MB matching ' + code + '.');
+    } finally {
+      setBusy(false);
+      if (copy?.exists) copy.delete();
+    }
+  };
 
   const handleSaveName = () => { updateUsername(nameInput); showAlert("Success", "Name updated successfully!"); };
   const handleAddApp = () => { if (newAppInput.trim().length > 0) { addUpiApp(newAppInput.trim()); setNewAppInput(''); } };
@@ -36,15 +86,15 @@ export default function SettingsScreen({ navigation }) {
 
   // Use Custom Alert for Reset
   const handleReset = () => {
-    showAlert("Reset App Data?", "This will permanently delete all your expenses and settings. This cannot be undone.", () => {
-      clearAllData();
+    showAlert("Clear transaction history?", "This will permanently delete all transactions. This cannot be undone.", () => {
+      clearAllData().catch(() => showAlert('Could not clear history', 'Please retry.'));
     });
   };
 
   const handleSaveBudget = async () => {
     const amt = (budgetInput || '0').toString();
     await updateBudgetConfig(amt, budgetPeriod);
-    showAlert('Success', `Budget set: ${currency}${parseFloat(amt || 0).toLocaleString('en-IN')} (${budgetPeriod})`);
+    showAlert('Success', `Budget set: ${currency}${parseFloat(amt || 0).toLocaleString(undefined)} (${budgetPeriod})`);
   };
 
   const SectionHeader = ({ icon, title }) => (
@@ -81,7 +131,14 @@ export default function SettingsScreen({ navigation }) {
 
         <View style={styles.content}>
 
-          {/* Profile Section */}
+          <SectionHeader icon="database" title="Transaction history" />
+          <Surface style={[styles.card, { backgroundColor: colors.surface }]}>
+            <Text style={{ color: colors.text }}>Files contain private transaction details in plain text. Save them somewhere private. Settings are excluded.</Text>
+            <Button disabled={busy} onPress={() => exportFile('json')}>Share JSON backup</Button>
+            <Button disabled={busy} onPress={() => exportFile('csv')}>Export CSV</Button>
+            <Button disabled={busy || expenses.length > 0} onPress={importFile}>Restore JSON backup</Button>
+            <Text style={{ color: colors.textSec }}>Restore requires an empty history and matching currency.</Text>
+          </Surface>
           <SectionHeader icon="account-circle-outline" title="Profile" />
           <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
             <Text style={[styles.label, { color: colors.text }]}>Your Name</Text>
@@ -98,18 +155,19 @@ export default function SettingsScreen({ navigation }) {
           {/* Currency Section */}
           <SectionHeader icon="currency-usd" title="Currency" />
           <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
-            <Text style={[styles.label, { color: colors.text }]}>Select Symbol</Text>
+            <Text style={[styles.label, { color: colors.text }]}>{expenses.length ? "Currency is locked while transactions exist." : "Choose ledger currency"}</Text>
             <View style={styles.chipRow}>
-              {CURRENCY_OPTIONS.map(symbol => (
+              {Object.values(symbols).map(symbol => (
                 <Chip
                   key={symbol}
                   selected={currency === symbol}
-                  onPress={() => updateCurrency(symbol)}
+                  disabled={expenses.length > 0}
+                  onPress={() => updateCurrency(symbol).catch(() => showAlert('Currency change failed', 'Please retry.'))}
                   showSelectedCheck={false}
                   style={[styles.chip, { backgroundColor: currency === symbol ? colors.primary : colors.chip, borderColor: colors.border }]}
                   textStyle={{ color: currency === symbol ? '#FFF' : colors.text, fontWeight: 'bold', fontSize: 16 }}
                 >
-                  {symbol}
+                  {currencyCode(symbol)} {symbol}
                 </Chip>
               ))}
             </View>
@@ -194,8 +252,8 @@ export default function SettingsScreen({ navigation }) {
                 const { spentThisPeriod, incomeThisPeriod, availableBalance } = getBalanceData();
                 return (
                   <>
-                    <Text style={{ color: colors.textSec }}>Spent this {budgetPeriod.toLowerCase()}: {currency}{spentThisPeriod?.toLocaleString('en-IN')}</Text>
-                    <Text style={{ color: colors.textSec }}>Available: {currency}{availableBalance?.toLocaleString('en-IN')}</Text>
+                    <Text style={{ color: colors.textSec }}>Spent this {budgetPeriod.toLowerCase()}: {currency}{spentThisPeriod?.toLocaleString(undefined)}</Text>
+                    <Text style={{ color: colors.textSec }}>Available: {currency}{availableBalance?.toLocaleString(undefined)}</Text>
                   </>
                 );
               })()}
@@ -205,7 +263,7 @@ export default function SettingsScreen({ navigation }) {
           {/* Data Management */}
           <SectionHeader icon="database-outline" title="Data" />
           <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
-            <Button mode="outlined" onPress={handleReset} textColor={colors.error} style={{ borderColor: colors.error }}>Reset App</Button>
+            <Button mode="outlined" onPress={handleReset} textColor={colors.error} style={{ borderColor: colors.error }}>Clear transaction history</Button>
           </Surface>
 
           <View style={styles.footer}>

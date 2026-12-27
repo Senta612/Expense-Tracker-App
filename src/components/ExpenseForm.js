@@ -1,3 +1,4 @@
+import { splitMoney, currencyCode } from '../ledger';
 // src/components/ExpenseForm.js
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
@@ -27,7 +28,7 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
     const handleSave = () => {
         // Basic sanitization
         const trimmedName = (name || '').trim();
-        const totalAmount = parseFloat(amount);
+        const totalAmount = /^\d*\.?\d+$/.test(amount) ? Number(amount) : NaN;
 
         // Validation
         if (!trimmedName) {
@@ -51,7 +52,14 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
         setIsSaving(true);
 
         if (days > 1 && !initialData) {
-            const splitAmount = totalAmount / days;
+            let amounts;
+            try {
+                amounts = splitMoney(totalAmount, days, currencyCode(currency));
+            } catch {
+                setIsSaving(false);
+                showAlert('Invalid split', 'Use up to 366 days and at least one minor currency unit per day.');
+                return;
+            }
             const payloads = [];
 
             for (let i = 0; i < days; i++) {
@@ -62,7 +70,7 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
                     id: Date.now().toString() + '-' + i,
                     type: 'expense',
                     name: `${trimmedName} (Day ${i + 1}/${days})`,
-                    amount: parseFloat(splitAmount.toFixed(2)),
+                    amount: amounts[i],
                     category,
                     description,
                     date: nextDate.toISOString(),
@@ -105,9 +113,9 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
             <AmountInput amount={amount} setAmount={setAmount} currency={currency} isIncome={false} color={colors.error} />
 
             <View style={styles.liveCalc}>
-                <Text style={{ color: colors.textSec }}>Balance: {currency}{availableBalance.toLocaleString('en-IN')}</Text>
+                <Text style={{ color: colors.textSec }}>Balance: {currency}{availableBalance.toLocaleString(undefined)}</Text>
                 <Text style={{ color: colors.textSec }}> → </Text>
-                <Text style={{ color: colors.error, fontWeight: 'bold' }}>After: {currency}{remainingAfter.toLocaleString('en-IN')}</Text>
+                <Text style={{ color: colors.error, fontWeight: 'bold' }}>After: {currency}{remainingAfter.toLocaleString(undefined)}</Text>
             </View>
 
             <Surface style={[styles.formSection, { backgroundColor: colors.surface }]}>

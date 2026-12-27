@@ -1,3 +1,4 @@
+import { csv as transactionCsv } from '../ledger';
 // src/screens/ChatScreen.js
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -10,7 +11,7 @@ import { Text, Surface, IconButton, Avatar } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpenses } from '../context/ExpenseContext';
 import { PieChart } from 'react-native-chart-kit';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 
 import FinBotHelpModal from '../components/FinBotHelpModal';
@@ -69,7 +70,7 @@ const LegendItem = ({ d, index, colors, currency }) => {
         <Text style={{ fontSize: 15, color: colors.text, fontWeight: '600' }}>{d.name}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>-{currency}{d.population.toLocaleString('en-IN')}</Text>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>-{currency}{d.population.toLocaleString(undefined)}</Text>
         <Text style={{ fontSize: 12, color: colors.textSec, marginTop: 2, fontWeight: '500' }}>{d.percentage}</Text>
       </View>
     </Animated.View>
@@ -107,7 +108,7 @@ const AnimatedChartBubble = ({ item, colors, currency }) => {
         />
         <View style={[styles.donutHole, { backgroundColor: colors.surface, width: donutHoleSize, height: donutHoleSize, borderRadius: donutHoleSize / 2 }]}>
           <Text style={{ fontSize: 8, color: colors.textSec, fontWeight: '700', letterSpacing: 1 }}>TOTAL</Text>
-          <Text style={{ fontSize: 14, fontWeight: '900', color: colors.text, marginTop: 2 }}>{currency}{item.totalSum.toLocaleString('en-IN')}</Text>
+          <Text style={{ fontSize: 14, fontWeight: '900', color: colors.text, marginTop: 2 }}>{currency}{item.totalSum.toLocaleString(undefined)}</Text>
         </View>
       </View>
       <Text style={[styles.chartHint, { color: colors.textSec }]}>Tap a category below</Text>
@@ -180,19 +181,19 @@ export default function ChatScreen({ navigation }) {
   ];
 
   // ── COMMAND ROUTER ───────────────────────────────────────────────────────────
-  const processCommand = (text) => {
+  const processCommand = async (text) => {
     const lower = text.toLowerCase().trim();
 
     // Undo last single add
     if (lower === 'undo' && lastAddedId) {
-      deleteExpense(lastAddedId);
+      await deleteExpense(lastAddedId);
       setLastAddedId(null);
       return { type: 'text', text: "Done. I have removed that entry." };
     }
 
     // Undo last bulk delete
     if (lower === 'undo delete' && lastDeletedBatch.length) {
-      addMultipleExpenses(lastDeletedBatch);
+      await addMultipleExpenses(lastDeletedBatch);
       setLastDeletedBatch([]);
       return { type: 'text', text: `Restored **${lastDeletedBatch.length}** deleted transaction(s).` };
     }
@@ -208,7 +209,7 @@ export default function ChatScreen({ navigation }) {
 
     // Bulk delete  →  "delete petrol from yesterday" / "remove 2 expenses from today"
     if (lower.includes('delete') || lower.includes('remove')) {
-      const bulkResult = handleBulkDelete(text, lower);
+      const bulkResult = await handleBulkDelete(text, lower);
       if (bulkResult) return bulkResult;
     }
 
@@ -263,7 +264,7 @@ export default function ChatScreen({ navigation }) {
   };
 
   // ── FEATURE 1 — SMART ADD ────────────────────────────────────────────────────
-  const handleAddCommand = (originalText, lower) => {
+  const handleAddCommand = async (originalText, lower) => {
     const amountMatch = originalText.match(/(\d+(\.\d+)?)/);
     if (!amountMatch) return { type: 'text', text: "Please provide an amount (e.g. '100')." };
 
@@ -345,7 +346,7 @@ export default function ChatScreen({ navigation }) {
     if (!description) description = `Bot Entry: ${originalText}`;
 
     const newId = Date.now().toString();
-    addExpense({ id: newId, type: transactionType, name: finalTitle, amount, category, description, date: date.toISOString(), paymentMode, paymentApp });
+    await addExpense({ id: newId, type: transactionType, name: finalTitle, amount, category, description, date: date.toISOString(), paymentMode, paymentApp });
     setLastAddedId(newId);
 
     // ── FEATURE 1: instant toast on Android ──
@@ -359,14 +360,14 @@ export default function ChatScreen({ navigation }) {
   };
 
   // ── FEATURE 1: update last entry ─────────────────────────────────────────────
-  const handleUpdateCommand = (text) => {
+  const handleUpdateCommand = async (text) => {
     if (!lastAddedId) return { type: 'text', text: "I do not have a record of your last entry." };
     const amountMatch = text.match(/(\d+(\.\d+)?)/);
     if (!amountMatch) return { type: 'text', text: "Please specify the new amount (e.g. 'change last amount to 500')." };
     const newAmount = parseFloat(amountMatch[0]);
     const lastExp = expenses.find(e => e.id === lastAddedId);
     if (!lastExp) return { type: 'text', text: "I could not find the last entry." };
-    editExpense({ ...lastExp, amount: newAmount });
+    await editExpense({ ...lastExp, amount: newAmount });
     return { type: 'text', text: `Done. Updated **${lastExp.name}** to ${currency}${newAmount}.` };
   };
 
@@ -429,7 +430,7 @@ export default function ChatScreen({ navigation }) {
   };
 
   // ── FEATURE 3: BULK DELETE ────────────────────────────────────────────────────
-  const handleBulkDelete = (originalText, lower) => {
+  const handleBulkDelete = async (originalText, lower) => {
     // Needs at least a keyword or category to avoid accidental mass delete
     let keyword = null;
 
@@ -476,9 +477,14 @@ export default function ChatScreen({ navigation }) {
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Delete', style: 'destructive',
-            onPress: () => {
+            onPress: async () => {
+              try {
+                await deleteExpense(targets.map(e => e.id));
+              } catch {
+                Alert.alert('Delete failed', 'Please retry.');
+                return;
+              }
               setLastDeletedBatch(targets);
-              targets.forEach(e => deleteExpense(e.id));
               const replyMsg = {
                 id: Date.now().toString(), type: 'text', sender: 'bot', timestamp: new Date(),
                 text: `Deleted **${targets.length} transactions** totaling **${currency}${total}**.\nType **"undo delete"** to restore them.`,
@@ -493,7 +499,7 @@ export default function ChatScreen({ navigation }) {
 
     // For 1–2 entries, delete immediately
     setLastDeletedBatch(targets);
-    targets.forEach(e => deleteExpense(e.id));
+    await deleteExpense(targets.map(e => e.id));
     return {
       type: 'text',
       text: `Deleted **${targets.length} transaction${targets.length > 1 ? 's' : ''}** totaling **${currency}${total}**.\nType **"undo delete"** to restore.`,
@@ -510,15 +516,7 @@ export default function ChatScreen({ navigation }) {
     const data = getFilteredExpenses(period);
     if (!data.length) return { type: 'text', text: `No transactions found for **${period}** to export.` };
 
-    // Build CSV string
-    const header = 'Date,Type,Name,Category,Amount,Payment Mode,Payment App,Notes\n';
-    const rows = data.map(e => {
-      const date = new Date(e.date).toLocaleDateString('en-IN');
-      const notes = (e.description || '').replace(/"/g, '""'); // escape quotes
-      return `${date},${e.type || 'expense'},"${e.name}",${e.category},${e.amount},${e.paymentMode || ''},${e.paymentApp || ''},"${notes}"`;
-    }).join('\n');
-
-    const csv = header + rows;
+    const csv = transactionCsv(data);
     const filename = `FinBot_${period}_Report_${Date.now()}.csv`;
     const path = `${FileSystem.cacheDirectory}${filename}`;
 
@@ -542,7 +540,7 @@ export default function ChatScreen({ navigation }) {
   const handleSummaryCommand = (lower) => {
     const target = lower.includes('today') ? 'Today' : lower.includes('week') ? 'Week' : 'All';
     const total = getFilteredExpenses(target).reduce((sum, item) => sum + item.amount, 0);
-    return { type: 'text', text: `**${target} Total:** ${currency}${total.toLocaleString('en-IN')}` };
+    return { type: 'text', text: `**${target} Total:** ${currency}${total.toLocaleString(undefined)}` };
   };
 
   const handleChartCommand = () => {
@@ -579,8 +577,13 @@ export default function ChatScreen({ navigation }) {
     setInput('');
     setLoading(true);
 
-    setTimeout(() => {
-      const reply = processCommand(msgText);
+    setTimeout(async () => {
+      let reply;
+      try {
+        reply = await processCommand(msgText);
+      } catch {
+        reply = { type: 'text', text: 'Could not save. Check the amount and storage, then retry.' };
+      }
       const botMsg = { id: (Date.now() + 1).toString(), ...reply, sender: 'bot', timestamp: new Date() };
       setMessages(prev => [...prev, botMsg]);
       setLoading(false);

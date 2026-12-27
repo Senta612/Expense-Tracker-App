@@ -57,24 +57,22 @@ export default function AddExpenseScreen({ navigation, route }) {
     setTimeout(() => setToast(prev => ({ ...prev, visible: false })), 3000);
   };
 
-  const handleSaveData = ({ error, payload, resetLoading }) => {
+  const handleSaveData = async ({ error, payload, resetLoading }) => {
     if (error) {
-      showToast(error, 'error');
+      showToast(error, "error");
       return;
     }
 
-    setTimeout(() => {
-      // ✨ FIX: Use the new bulk add function for Arrays!
-      if (Array.isArray(payload)) {
-        addMultipleExpenses(payload);
-      } else {
-        if (isEditing) editExpense(payload);
-        else addExpense(payload);
-      }
-
-      resetLoading();
+    try {
+      if (Array.isArray(payload)) await addMultipleExpenses(payload);
+      else if (isEditing) await editExpense(payload);
+      else await addExpense(payload);
       navigation.goBack();
-    }, 400);
+    } catch {
+      showToast('Could not save. Check the amount and storage, then retry.', 'error');
+    } finally {
+      resetLoading();
+    }
   };
 
   const expenseInitialData = isEditing && existingExpense.type !== 'income' ? existingExpense : null;

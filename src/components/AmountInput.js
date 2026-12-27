@@ -13,8 +13,10 @@ export default function AmountInput({ amount, setAmount, currency, isIncome, col
         <Text style={[styles.currency, { color: color }]}>{currency}</Text>
         <TextInput
           value={amount}
-          onChangeText={setAmount}
-          keyboardType="numeric"
+          onChangeText={value => setAmount(value.replace(',', '.'))}
+          autoFocus={!isIncome}
+          accessibilityLabel="Transaction amount"
+          keyboardType="decimal-pad"
           placeholder="0"
           placeholderTextColor="#ddd"
           style={[styles.input, { color: color }]}

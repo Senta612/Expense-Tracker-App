@@ -124,12 +124,12 @@ export default function FilterScreen({ navigation }) {
       <Surface style={[styles.totalCard, { backgroundColor: colors.surface, borderColor: colors.border }]} elevation={2}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.totalLabel, { color: colors.textSec }]}>Filtered Spent</Text>
-          <Text style={[styles.totalValue, { color: colors.text }]}>{currency}{totalSpent.toLocaleString('en-IN')}</Text>
+          <Text style={[styles.totalValue, { color: colors.text }]}>{currency}{totalSpent.toLocaleString(undefined)}</Text>
         </View>
         <View style={{ width: 1, height: 40, backgroundColor: colors.border, marginHorizontal: 15 }} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.totalLabel, { color: colors.textSec }]}>Filtered Income</Text>
-          <Text style={[styles.totalValue, { color: colors.success }]}>+{currency}{totalIncome.toLocaleString('en-IN')}</Text>
+          <Text style={[styles.totalValue, { color: colors.success }]}>+{currency}{totalIncome.toLocaleString(undefined)}</Text>
         </View>
       </Surface>
 
@@ -192,7 +192,7 @@ export default function FilterScreen({ navigation }) {
                       </Text>
                     </View>
                     <Text style={[styles.itemAmount, { color: isIncome ? colors.success : colors.text }]}>
-                      {isIncome ? '+' : '-'}{currency}{item.amount.toLocaleString('en-IN')}
+                      {isIncome ? '+' : '-'}{currency}{item.amount.toLocaleString(undefined)}
                     </Text>
                   </View>
                 </Surface>

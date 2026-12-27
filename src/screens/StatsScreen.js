@@ -39,7 +39,7 @@ const TransactionRow = ({ item, currency, colors }) => {
       </View>
       <View style={styles.transactionRight}>
         <Text style={[styles.transactionAmount, { color: amountColor }]}>
-          {isIncome ? '+' : '-'}{currency}{parseFloat(item.amount).toLocaleString('en-IN')}
+          {isIncome ? '+' : '-'}{currency}{parseFloat(item.amount).toLocaleString(undefined)}
         </Text>
         {item.paymentMode && (
           <Text style={[styles.transactionPayment, { color: colors.textSec }]}>
@@ -72,7 +72,7 @@ const CategoryBar = ({ category, amount, total, color, icon, currency }) => {
       <View style={styles.catDetails}>
         <View style={styles.catHeader}>
           <Text style={styles.catName}>{category}</Text>
-          <Text style={styles.catAmount}>{currency}{amount.toLocaleString('en-IN')}</Text>
+          <Text style={styles.catAmount}>{currency}{amount.toLocaleString(undefined)}</Text>
         </View>
         <View style={styles.barBackground}>
           <Animated.View
@@ -158,7 +158,7 @@ export default function StatsScreen({ navigation }) {
     if (!dateString) return '';
     const [y, m, d] = dateString.split('-');
     const dateObj = new Date(y, m - 1, d);
-    return dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   };
 
   const handleExport = () => {
@@ -328,7 +328,7 @@ export default function StatsScreen({ navigation }) {
                     <View style={styles.emptyDayContainer}>
                       <IconButton icon="coffee-outline" size={48} iconColor={colors.textSec} style={{ opacity: 0.5 }} />
                       <Text style={[styles.emptyDayText, { color: colors.text }]}>No transactions</Text>
-                      <Text style={[styles.emptyDaySub, { color: colors.textSec }]}>You didn't spend or earn anything on this day.</Text>
+                      <Text style={[styles.emptyDaySub, { color: colors.textSec }]}>You didn&apos;t spend or earn anything on this day.</Text>
                     </View>
                   );
                 }
@@ -359,7 +359,7 @@ export default function StatsScreen({ navigation }) {
 
             <View style={styles.netSavingsRow}>
               <Text style={[styles.netSavingsAmount, { color: displayNetSavings >= 0 ? colors.success : colors.error }]}>
-                {displayNetSavings >= 0 ? '+' : ''}{currency}{displayNetSavings.toLocaleString('en-IN')}
+                {displayNetSavings >= 0 ? '+' : ''}{currency}{displayNetSavings.toLocaleString(undefined)}
               </Text>
               <Text style={[styles.netSavingsLabel, { color: colors.textSec }]}>Net Saved</Text>
             </View>
@@ -372,11 +372,11 @@ export default function StatsScreen({ navigation }) {
             <View style={styles.cashflowDetails}>
               <View>
                 <Text style={{ color: colors.textSec, fontSize: 12, marginBottom: 2 }}>Income</Text>
-                <Text style={{ color: colors.success, fontWeight: 'bold', fontSize: 16 }}>+{currency}{displayTotalIncome.toLocaleString('en-IN')}</Text>
+                <Text style={{ color: colors.success, fontWeight: 'bold', fontSize: 16 }}>+{currency}{displayTotalIncome.toLocaleString(undefined)}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ color: colors.textSec, fontSize: 12, marginBottom: 2 }}>Expenses</Text>
-                <Text style={{ color: colors.error, fontWeight: 'bold', fontSize: 16 }}>-{currency}{displayTotalExpense.toLocaleString('en-IN')}</Text>
+                <Text style={{ color: colors.error, fontWeight: 'bold', fontSize: 16 }}>-{currency}{displayTotalExpense.toLocaleString(undefined)}</Text>
               </View>
             </View>
           </Surface>

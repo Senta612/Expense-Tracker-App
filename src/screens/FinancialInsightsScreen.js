@@ -199,14 +199,14 @@ const BudgetCard = ({ spent, budget, currency, colors }) => {
           </View>
           <View style={styles.amountRow}>
             <Text style={[styles.amountUsed, { color: isOverBudget ? colors.error : colors.text }]}>
-              {currency}{spent.toLocaleString('en-IN')}
+              {currency}{spent.toLocaleString(undefined)}
             </Text>
             <Text style={[styles.amountLimit, { color: colors.textSec }]}>
-              / {currency}{budget.toLocaleString('en-IN')}
+              / {currency}{budget.toLocaleString(undefined)}
             </Text>
           </View>
           <Text style={[styles.remainingText, { color: isOverBudget ? colors.error : colors.success }]}>
-            {isOverBudget ? `${currency}${Math.abs(remaining).toLocaleString('en-IN')} over budget` : `${currency}${remaining.toLocaleString('en-IN')} remaining`}
+            {isOverBudget ? `${currency}${Math.abs(remaining).toLocaleString(undefined)} over budget` : `${currency}${remaining.toLocaleString(undefined)} remaining`}
           </Text>
         </View>
       </View>
@@ -244,7 +244,7 @@ const CategoryInsightRow = ({ name, amount, percentage, color, icon, currency, i
           </View>
         </View>
         <View style={styles.insightRight}>
-          <Text style={[styles.insightAmount, { color: colors.text }]}>{currency}{amount.toLocaleString('en-IN')}</Text>
+          <Text style={[styles.insightAmount, { color: colors.text }]}>{currency}{amount.toLocaleString(undefined)}</Text>
           <Text style={[styles.insightPercentage, { color: colors.textSec }]}>{percentage.toFixed(1)}%</Text>
         </View>
       </Animated.View>
@@ -275,7 +275,7 @@ const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, o
 
   const centerData = validSelection ? {
     label: data[localSelected].name.toUpperCase(),
-    amount: `${currency}${data[localSelected].value.toLocaleString('en-IN')}`,
+    amount: `${currency}${data[localSelected].value.toLocaleString(undefined)}`,
     percentage: data[localSelected].percentage.toFixed(1)
   } : null;
 
@@ -290,7 +290,7 @@ const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, o
         </View>
         <View style={styles.totalDisplay}>
           <Text style={[styles.totalLabel, { color: colors.textSec }]}>Total</Text>
-          <Text style={[styles.totalValue, { color: colors.text }]}>{currency}{total.toLocaleString('en-IN')}</Text>
+          <Text style={[styles.totalValue, { color: colors.text }]}>{currency}{total.toLocaleString(undefined)}</Text>
         </View>
       </View>
 
@@ -356,7 +356,7 @@ const TransactionRow = ({ item, currency, colors }) => {
         </View>
       </View>
       <View style={styles.transactionRight}>
-        <Text style={[styles.transactionAmount, { color: amountColor }]}>{isIncome ? '+' : '-'}{currency}{parseFloat(item.amount).toLocaleString('en-IN')}</Text>
+        <Text style={[styles.transactionAmount, { color: amountColor }]}>{isIncome ? '+' : '-'}{currency}{parseFloat(item.amount).toLocaleString(undefined)}</Text>
         {item.paymentMode && <Text style={[styles.transactionPayment, { color: colors.textSec }]}>{item.paymentMode}</Text>}
       </View>
     </View>
@@ -389,11 +389,11 @@ export default function FinancialInsightsScreen({ navigation }) {
 
   // 4. DISPLAY EXPENSES (Feeds the pie chart and totals based on if a date is selected)
   const displayExpenses = selectedDate ? dailyExpenses : chartExpenses;
-  
+
   // ✨ FIX: Two separate totals!
   // 1. Chart Total (Updates when you click a day)
   const displayTotalExpense = displayExpenses.reduce((sum, item) => sum + item.amount, 0);
-  
+
   // 2. Budget Total (Always compares the full time filter, including split days)
   const periodTotalExpense = chartExpenses.reduce((sum, item) => sum + item.amount, 0);
 
@@ -422,7 +422,7 @@ export default function FinancialInsightsScreen({ navigation }) {
     if (!dateString) return '';
     const [y, m, d] = dateString.split('-');
     const dateObj = new Date(y, m - 1, d);
-    return dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   };
 
   return (
@@ -455,18 +455,18 @@ export default function FinancialInsightsScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-        
+
         {/* ✨ 2. The Calendar now naturally takes up 100% of the width! */}
         <ExpenseCalendar
-          expenses={allExpensesForCalendar} 
-          selectedDate={selectedDate} 
-          onSelectDate={setSelectedDate} 
+          expenses={allExpensesForCalendar}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
           colors={colors}
         />
 
         {/* ✨ 3. Wrap everything else in a Padded Container so your charts stay perfectly centered! */}
         <View style={{ paddingHorizontal: 20 }}>
-          
+
           {selectedDate && (
             <View style={{ paddingBottom: 40 }}>
               <Text style={[styles.listHeader, { color: colors.text }]}>
@@ -482,7 +482,7 @@ export default function FinancialInsightsScreen({ navigation }) {
                     <View style={styles.emptyDayContainer}>
                       <IconButton icon="coffee-outline" size={48} iconColor={colors.textSec} style={{ opacity: 0.5 }} />
                       <Text style={[styles.emptyDayText, { color: colors.text }]}>No transactions</Text>
-                      <Text style={[styles.emptyDaySub, { color: colors.textSec }]}>You didn't spend anything on this day.</Text>
+                      <Text style={[styles.emptyDaySub, { color: colors.textSec }]}>You didn&apos;t spend anything on this day.</Text>
                     </View>
                   );
                 }

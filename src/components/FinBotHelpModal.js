@@ -244,7 +244,7 @@ const FinBotHelpModal = ({ visible, onClose, onTryCommand, colors }) => {
             {/* Footer tip */}
             <View style={[styles.footerTip, { borderColor: colors.border }]}>
               <Text style={[styles.footerText, { color: colors.textSec }]}>
-                💡 FinBot understands natural language — you don't need to match commands exactly.
+                💡 FinBot understands natural language — you don&apos;t need to match commands exactly.
               </Text>
             </View>
           </ScrollView>
