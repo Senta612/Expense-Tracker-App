@@ -1,3 +1,4 @@
+import { homeFilters } from '../transactions';
 import React, { useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Text, IconButton } from 'react-native-paper';
@@ -8,7 +9,7 @@ export default function Short({ filter, setFilter, activeSort, onSortPress, sort
   const internalSortRef = useRef(null);
   const sortRef = sortBtnRef || internalSortRef;
 
-  const filters = ['All', 'Today', 'Week', 'Month', 'Year'];
+
 
   const handleSortPress = () => {
     if (onSortPress && sortRef?.current) {
@@ -39,7 +40,7 @@ export default function Short({ filter, setFilter, activeSort, onSortPress, sort
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         {/* Filter Chips */}
-        {filters.map((item) => {
+        {homeFilters.map((item) => {
           const isActive = filter === item;
           return (
             <TouchableOpacity

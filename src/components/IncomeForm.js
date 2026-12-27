@@ -54,7 +54,7 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
                 <Label icon="format-title" text="Income Source" />
                 <TextInput style={[styles.simpleInput, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border }]} placeholder="e.g. Salary, Freelance, Gift" placeholderTextColor={colors.textSec} value={name} onChangeText={setName} />
 
-                <Label icon="calendar-sync" text="Income Frequency" />
+                <Label icon="calendar-sync" text="Income frequency (label only)" />
                 <View style={styles.chipWrapContainer}>
                     {incomeFrequencies.map((mode) => (
                         <TouchableOpacity key={`inc-mode-${mode}`} onPress={() => setPaymentMode(mode)} style={[styles.chip, paymentMode === mode ? { backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.selected } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
@@ -62,6 +62,10 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
                         </TouchableOpacity>
                     ))}
                 </View>
+
+                <Text style={{ color: colors.textSec, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>
+                    Saving records one payment. Future payments must be added manually.
+                </Text>
 
                 <Label icon="calendar-month-outline" text="Date Received" />
                 <TouchableOpacity onPress={() => setShowPicker(true)} style={[styles.dateRow, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>

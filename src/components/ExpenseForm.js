@@ -1,3 +1,4 @@
+import { previewExpense } from '../transactions';
 import { splitMoney, currencyCode } from '../ledger';
 // src/components/ExpenseForm.js
 import React, { useState } from 'react';
@@ -7,7 +8,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import AmountInput from './AmountInput';
 import { useExpenses } from '../context/ExpenseContext';
 
-const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, paymentModes, upiApps, availableBalance }) => {
+const ExpenseForm = ({ periodStart, periodEnd, budgetPeriod, initialData, onSaveData, colors, currency, categories, paymentModes, upiApps, availableBalance }) => {
     const { showAlert, expenses } = useExpenses();
 
     const [name, setName] = useState(initialData?.name || '');
@@ -40,8 +41,20 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
     const [showPicker, setShowPicker] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
-    const enteredAmount = parseFloat(amount) || 0;
-    const remainingAfter = availableBalance - enteredAmount;
+    const enteredAmount = /^\d*\.?\d+$/.test(amount) ? Number(amount) : 0;
+    const days = initialData ? 1 : Math.max(1, parseInt(spreadDays, 10) || 1);
+    const code = currencyCode(currency);
+    const amounts = React.useMemo(() => {
+        if (!enteredAmount) return null;
+        try {
+            return splitMoney(enteredAmount, days, code);
+        } catch {
+            return null;
+        }
+    }, [enteredAmount, days, code]);
+    const remainingAfter = amounts
+        ? previewExpense(availableBalance, initialData, date, amounts, periodStart, periodEnd)
+        : availableBalance;
 
     const handleSave = () => {
         // Basic sanitization
@@ -65,19 +78,13 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
             showAlert('Invalid category', 'Please choose a valid category.');
             return;
         }
-        const days = Math.max(1, parseInt(spreadDays) || 1);
+        if (!amounts) {
+            showAlert('Invalid amount or split', 'Check the currency precision. Use up to 366 days and at least one minor currency unit per day.');
+            return;
+        }
 
         setIsSaving(true);
-
         if (days > 1 && !initialData) {
-            let amounts;
-            try {
-                amounts = splitMoney(totalAmount, days, currencyCode(currency));
-            } catch {
-                setIsSaving(false);
-                showAlert('Invalid split', 'Use up to 366 days and at least one minor currency unit per day.');
-                return;
-            }
             const payloads = [];
 
             for (let i = 0; i < days; i++) {
@@ -112,11 +119,6 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
             };
             onSaveData({ payload, resetLoading: () => setIsSaving(false) });
         }
-
-        // Non-blocking warning if this will make balance negative
-        if (availableBalance - totalAmount < 0) {
-            showAlert('Warning', 'This expense will make your balance negative.');
-        }
     };
 
     const Label = ({ icon, text }) => (
@@ -133,7 +135,9 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
             <View style={styles.liveCalc}>
                 <Text style={{ color: colors.textSec }}>Balance: {currency}{availableBalance.toLocaleString(undefined)}</Text>
                 <Text style={{ color: colors.textSec }}> → </Text>
-                <Text style={{ color: colors.error, fontWeight: 'bold' }}>After: {currency}{remainingAfter.toLocaleString(undefined)}</Text>
+                <Text style={{ color: remainingAfter < 0 ? colors.error : colors.text, fontWeight: 'bold' }}>
+                    {enteredAmount > 0 && !amounts ? 'Check amount or split' : 'After: ' + currency + remainingAfter.toLocaleString(undefined)}
+                </Text>
             </View>
 
             <Surface style={[styles.formSection, { backgroundColor: colors.surface }]}>
@@ -212,7 +216,7 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
 
                                 {parseInt(spreadDays) > 1 && enteredAmount > 0 && (
                                     <Text style={{ fontSize: 12, color: colors.textSec, marginTop: 6, fontStyle: 'italic', textAlign: 'center' }}>
-                                        This will log {currency}{(enteredAmount / parseInt(spreadDays)).toFixed(2)} per day for {spreadDays} days.
+                                        {amounts ? 'Split across ' + days + ' days. Only days in this period affect the balance.' : 'Check the amount and split duration.'}
                                     </Text>
                                 )}
                             </>
@@ -223,6 +227,15 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
                     </View>
                 )}
 
+                {amounts && remainingAfter < 0 && (
+                    <View style={{ backgroundColor: colors.error + '15', padding: 14, borderRadius: 16, marginTop: 16 }}>
+                        <Text accessibilityLiveRegion="polite" style={{ color: colors.error, fontWeight: '700' }}>
+                            {budgetPeriod} budget after saving: {new Intl.NumberFormat(undefined, {
+                                style: 'currency', currency: code,
+                            }).format(Math.abs(remainingAfter))} over budget
+                        </Text>
+                    </View>
+                )}
                 <Button mode="contained" onPress={handleSave} loading={isSaving} disabled={isSaving} style={[styles.saveBtn, { backgroundColor: colors.action }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
                     {isSaving ? "Saving..." : "Save Expense"}
                 </Button>

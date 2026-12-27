@@ -1,3 +1,4 @@
+import { yesterdayRange } from '../transactions';
 import { createQueue, currencyCode, resolveCurrency, validateRows, splitMoney } from '../ledger';
 import { Button, View, Text } from 'react-native';
 import React, { createContext, useState, useEffect, useContext } from 'react';
@@ -296,6 +297,14 @@ export const ExpenseProvider = ({ children }) => {
     let start = new Date();
     let end = new Date();
 
+    if (timeRange === 'Yesterday') {
+      const range = yesterdayRange(now);
+      return expenses.filter(item => {
+        const date = new Date(item.date);
+        return date >= range.start && date < range.end;
+      });
+    }
+
     if (timeRange === 'Today' || timeRange === 'Day') {
       start.setHours(0, 0, 0, 0);
       end.setHours(23, 59, 59, 999);
@@ -334,6 +343,7 @@ export const ExpenseProvider = ({ children }) => {
     if (budgetPeriod === 'Weekly') {
       start.setDate(now.getDate() - now.getDay());
       start.setHours(0, 0, 0, 0);
+      end = new Date(start);
       end.setDate(start.getDate() + 6);
       end.setHours(23, 59, 59, 999);
     } else if (budgetPeriod === 'Monthly') {
@@ -365,7 +375,7 @@ export const ExpenseProvider = ({ children }) => {
     const baseBudget = parseFloat(budget) || 0;
     const availableBalance = Number((baseBudget + incomeThisPeriod - spentThisPeriod).toFixed(2));
 
-    return { spentThisPeriod, incomeThisPeriod, availableBalance, budgetPeriod };
+    return { spentThisPeriod, incomeThisPeriod, availableBalance, budgetPeriod, start, end };
   };
 
   const getTotalSpent = () => {

@@ -23,7 +23,7 @@ export default function AddExpenseScreen({ navigation, route }) {
   const [toast, setToast] = useState({ visible: false, message: '', type: '' });
   const horizontalScrollRef = useRef(null);
 
-  const { availableBalance } = getBalanceData();
+  const { availableBalance, start, end, budgetPeriod } = getBalanceData();
 
   useEffect(() => {
     if (existingExpense) {
@@ -112,6 +112,7 @@ export default function AddExpenseScreen({ navigation, route }) {
           <View style={{ width }}>
             <ExpenseForm
               initialData={expenseInitialData}
+              periodStart={start} periodEnd={end} budgetPeriod={budgetPeriod}
               onSaveData={handleSaveData}
               colors={colors} currency={currency} categories={categories} paymentModes={paymentModes} upiApps={upiApps} availableBalance={availableBalance}
             />

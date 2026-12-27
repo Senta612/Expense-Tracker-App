@@ -4,10 +4,10 @@ import { Text, FAB, IconButton, Surface, Portal, Button, Avatar, SegmentedButton
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpenses } from '../context/ExpenseContext';
 import Short from '../components/Short';
+import { homeFilters as FILTERS, transactionMatcher } from '../transactions';
 
 const { width, height } = Dimensions.get('window');
 
-const FILTERS = ['All', 'Today', 'Week', 'Month', 'Year'];
 
 // --- 1. EXPENSE CARD ---
 const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEdit, onDelete, filter }) => {
@@ -120,7 +120,8 @@ const ExpensePage = ({ onScrollPosition, filter, searchQuery, sortBy, navigation
   };
 
   const initialData = getFilteredExpenses(filter);
-  let processedData = initialData.filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()) || item.amount.toString().includes(searchQuery.toLowerCase()));
+  const matches = React.useMemo(() => transactionMatcher(searchQuery), [searchQuery]);
+  const processedData = initialData.filter(matches);
 
   processedData.sort((a, b) => {
     if (sortBy === 'HIGH') return b.amount - a.amount;
@@ -141,7 +142,7 @@ const ExpensePage = ({ onScrollPosition, filter, searchQuery, sortBy, navigation
         renderItem={({ item, index }) => (
           <ExpenseCard item={item} index={index} colors={colors} currency={currency} isOpen={parentExpandedId === item.id} toggleExpand={toggleExpand} onEdit={() => navigation.navigate('AddExpense', { expense: item })} onDelete={onConfirmDelete} filter={filter} />
         )}
-        ListEmptyComponent={<Text style={[styles.emptyText, { color: colors.textSec }]}>{searchQuery ? `No results.` : `No transactions for ${filter} ✨`}</Text>}
+        ListEmptyComponent={<Text style={[styles.emptyText, { color: colors.textSec }]}>{searchQuery.trim() ? `No results. Try a name, amount, category, payment method, app or note.` : `No transactions for ${filter} ✨`}</Text>}
       />
     </View>
   );
@@ -548,7 +549,7 @@ export default function HomeScreen({ navigation }) {
 
       <View style={[styles.searchContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <IconButton icon="magnify" size={20} iconColor={colors.textSec} style={{ margin: 0 }} />
-        <TextInput placeholder="Search transactions" placeholderTextColor={colors.textSec} value={searchQuery} onChangeText={setSearchQuery} style={[styles.searchInput, { color: colors.text }]} />
+        <TextInput accessibilityLabel="Search transactions by name, amount, category, payment method, app or notes" placeholder="Search transactions..." placeholderTextColor={colors.textSec} value={searchQuery} onChangeText={setSearchQuery} style={[styles.searchInput, { color: colors.text }]} />
         {searchQuery.length > 0 && <TouchableOpacity onPress={() => setSearchQuery('')}><IconButton icon="close-circle" size={16} iconColor={colors.textSec} style={{ margin: 0 }} /></TouchableOpacity>}
       </View>
 
@@ -556,7 +557,7 @@ export default function HomeScreen({ navigation }) {
       <Short filter={FILTERS[activeFilterIndex]} setFilter={handleFilterPress} activeSort={sortBy} onSortPress={handleSortButtonPress} sortBtnRef={sortBtnRef} />
 
 
-      <FlatList ref={flatListRef} data={FILTERS} keyExtractor={(item) => item} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onViewableItemsChanged={onViewableItemsChanged} viewabilityConfig={{ itemVisiblePercentThreshold: 50 }} renderItem={({ item }) => (
+      <FlatList ref={flatListRef} getItemLayout={(_, index) => ({ length: width, offset: width * index, index })} data={FILTERS} keyExtractor={(item) => item} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onViewableItemsChanged={onViewableItemsChanged} viewabilityConfig={{ itemVisiblePercentThreshold: 50 }} renderItem={({ item }) => (
         <ExpensePage onScrollPosition={onScrollPosition} filter={item} searchQuery={searchQuery} sortBy={sortBy} navigation={navigation} onConfirmDelete={confirmDelete} parentExpandedId={expandedId} setParentExpandedId={(id) => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setExpandedId(id); }} />
       )}
       />
