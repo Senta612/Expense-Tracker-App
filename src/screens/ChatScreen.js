@@ -673,7 +673,10 @@ export default function ChatScreen({ navigation }) {
 
   // ── RENDER ────────────────────────────────────────────────────────────────────
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      edges={Platform.OS === 'android' ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
+    >
 
       <FinBotHelpModal visible={showHelpModal} onClose={() => setShowHelpModal(false)} onTryCommand={handleTryCommand} colors={colors} />
 
