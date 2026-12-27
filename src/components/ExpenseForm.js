@@ -8,7 +8,7 @@ import AmountInput from './AmountInput';
 import { useExpenses } from '../context/ExpenseContext';
 
 const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, paymentModes, upiApps, availableBalance }) => {
-    const { showAlert } = useExpenses();
+    const { showAlert, expenses } = useExpenses();
 
     const [name, setName] = useState(initialData?.name || '');
     const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
@@ -17,6 +17,24 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
     const [paymentApp, setPaymentApp] = useState(initialData?.paymentApp || null);
     const [description, setDescription] = useState(initialData?.description || '');
     const [date, setDate] = useState(initialData ? new Date(initialData.date) : new Date());
+
+    const [detailsOpen, setDetailsOpen] = useState(Boolean(initialData?.description));
+    const recent = React.useMemo(() => {
+        const history = expenses.filter(row => row.type !== 'income')
+            .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+        const byRecency = (options, field) => {
+            const allowed = new Set(options);
+            const ordered = new Set();
+            for (const row of history) {
+                if (allowed.has(row[field])) ordered.add(row[field]);
+            }
+            return [...ordered, ...options.filter(value => !ordered.has(value))];
+        };
+        return {
+            categories: byRecency(categories, 'category'),
+            modes: byRecency(paymentModes, 'paymentMode'),
+        };
+    }, [expenses, categories, paymentModes]);
 
     const [spreadDays, setSpreadDays] = useState('1');
     const [showPicker, setShowPicker] = useState(false);
@@ -124,7 +142,7 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
 
                 <Label icon="shape-outline" text="Category" />
                 <View style={styles.chipWrapContainer}>
-                    {categories.map((cat) => (
+                    {recent.categories.map((cat) => (
                         <TouchableOpacity key={`exp-cat-${cat}`} onPress={() => setCategory(cat)} style={[styles.chip, category === cat ? { backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.selected } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
                             <Text style={[styles.chipText, category === cat ? { color: colors.primary } : { color: colors.text }]}>{cat}</Text>
                         </TouchableOpacity>
@@ -133,7 +151,7 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
 
                 <Label icon="credit-card-outline" text="Payment Method" />
                 <View style={styles.chipWrapContainer}>
-                    {paymentModes.map((mode) => (
+                    {recent.modes.map((mode) => (
                         <TouchableOpacity key={`exp-mode-${mode}`} onPress={() => { setPaymentMode(mode); setPaymentApp(null); }} style={[styles.chip, paymentMode === mode ? { backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.selected } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
                             <Text style={[styles.chipText, paymentMode === mode ? { color: colors.primary } : { color: colors.text }]}>{mode}</Text>
                         </TouchableOpacity>
@@ -159,39 +177,53 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
                 </TouchableOpacity>
                 {showPicker && (<DateTimePicker value={date} mode="date" display="default" onChange={(e, d) => { setShowPicker(false); if (d) setDate(d); }} />)}
 
-                {!initialData && (
-                    <>
-                        <Label icon="arrow-expand-horizontal" text="Spread Over Multiple Days?" />
-                        <View style={[styles.dateRow, { backgroundColor: colors.inputBg, borderColor: colors.border, paddingVertical: 4 }]}>
-                            <IconButton
-                                icon="minus"
-                                size={20}
-                                iconColor={colors.primary}
-                                onPress={() => setSpreadDays(prev => Math.max(1, parseInt(prev || 1) - 1).toString())}
-                            />
-                            <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.text }}>
-                                {spreadDays} {parseInt(spreadDays) === 1 ? 'Day' : 'Days'}
-                            </Text>
-                            <IconButton
-                                icon="plus"
-                                size={20}
-                                iconColor={colors.primary}
-                                onPress={() => setSpreadDays(prev => (parseInt(prev || 1) + 1).toString())}
-                            />
-                        </View>
+                <Button
+                    mode="text"
+                    icon={detailsOpen ? 'chevron-up' : 'chevron-down'}
+                    accessibilityState={{ expanded: detailsOpen }}
+                    onPress={() => setDetailsOpen(open => !open)}
+                    textColor={colors.primary}
+                    contentStyle={{ minHeight: 46 }}
+                >
+                    {detailsOpen ? 'Hide details' : 'More details'}
+                </Button>
+                {detailsOpen && (
+                    <View>
+                        {!initialData && (
+                            <>
+                                <Label icon="arrow-expand-horizontal" text="Spread Over Multiple Days?" />
+                                <View style={[styles.dateRow, { backgroundColor: colors.inputBg, borderColor: colors.border, paddingVertical: 4 }]}>
+                                    <IconButton
+                                        icon="minus"
+                                        size={20}
+                                        iconColor={colors.primary}
+                                        onPress={() => setSpreadDays(prev => Math.max(1, parseInt(prev || 1) - 1).toString())}
+                                    />
+                                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.text }}>
+                                        {spreadDays} {parseInt(spreadDays) === 1 ? 'Day' : 'Days'}
+                                    </Text>
+                                    <IconButton
+                                        icon="plus"
+                                        size={20}
+                                        iconColor={colors.primary}
+                                        onPress={() => setSpreadDays(prev => (parseInt(prev || 1) + 1).toString())}
+                                    />
+                                </View>
 
-                        {parseInt(spreadDays) > 1 && enteredAmount > 0 && (
-                            <Text style={{ fontSize: 12, color: colors.textSec, marginTop: 6, fontStyle: 'italic', textAlign: 'center' }}>
-                                This will log {currency}{(enteredAmount / parseInt(spreadDays)).toFixed(2)} per day for {spreadDays} days.
-                            </Text>
+                                {parseInt(spreadDays) > 1 && enteredAmount > 0 && (
+                                    <Text style={{ fontSize: 12, color: colors.textSec, marginTop: 6, fontStyle: 'italic', textAlign: 'center' }}>
+                                        This will log {currency}{(enteredAmount / parseInt(spreadDays)).toFixed(2)} per day for {spreadDays} days.
+                                    </Text>
+                                )}
+                            </>
                         )}
-                    </>
+
+                        <Label icon="note-text-outline" text="Description (Optional)" />
+                        <TextInput style={[styles.simpleInput, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border, height: 60, textAlignVertical: 'top' }]} placeholder="Add notes..." placeholderTextColor={colors.textSec} value={description} onChangeText={setDescription} multiline />
+                    </View>
                 )}
 
-                <Label icon="note-text-outline" text="Description (Optional)" />
-                <TextInput style={[styles.simpleInput, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border, height: 60, textAlignVertical: 'top' }]} placeholder="Add notes..." placeholderTextColor={colors.textSec} value={description} onChangeText={setDescription} multiline />
-
-                <Button mode="contained" onPress={handleSave} loading={isSaving} style={[styles.saveBtn, { backgroundColor: colors.action }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
+                <Button mode="contained" onPress={handleSave} loading={isSaving} disabled={isSaving} style={[styles.saveBtn, { backgroundColor: colors.action }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
                     {isSaving ? "Saving..." : "Save Expense"}
                 </Button>
             </Surface>

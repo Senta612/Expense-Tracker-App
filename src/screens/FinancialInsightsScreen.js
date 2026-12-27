@@ -253,30 +253,19 @@ const CategoryInsightRow = ({ name, amount, percentage, color, icon, currency, i
 };
 
 // --- SPENDING BREAKDOWN CARD COMPONENT ---
-const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, onSelectCategory }) => {
-  const [localSelected, setLocalSelected] = useState(null);
-
-  useEffect(() => {
-    setLocalSelected(null);
-    onSelectCategory(null);
-  }, [data]);
-
-  const handleSelect = (index) => {
-    const newSelection = index === localSelected ? null : index;
-    setLocalSelected(newSelection);
-    onSelectCategory(newSelection);
+const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, onSelectCategory, transactions, rangeLabel }) => {
+  const [visibleCount, setVisibleCount] = useState(10);
+  const handleSelect = index => {
+    setVisibleCount(10);
+    onSelectCategory(index === selectedIndex ? null : data[index]?.name ?? null);
   };
 
-  const handleListSelect = (index) => {
-    handleSelect(index);
-  };
-
-  const validSelection = localSelected !== null && data[localSelected];
+  const validSelection = selectedIndex !== null && data[selectedIndex];
 
   const centerData = validSelection ? {
-    label: data[localSelected].name.toUpperCase(),
-    amount: `${currency}${data[localSelected].value.toLocaleString(undefined)}`,
-    percentage: data[localSelected].percentage.toFixed(1)
+    label: data[selectedIndex].name.toUpperCase(),
+    amount: `${currency}${data[selectedIndex].value.toLocaleString(undefined)}`,
+    percentage: data[selectedIndex].percentage.toFixed(1)
   } : null;
 
   const topCategory = data.length > 0 ? data[0] : null;
@@ -286,7 +275,7 @@ const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, o
       <View style={styles.breakdownHeader}>
         <View>
           <Text style={[styles.breakdownTitle, { color: colors.text }]}>Spending Breakdown</Text>
-          <Text style={[styles.breakdownSubtitle, { color: colors.textSec }]}>Category distribution</Text>
+          <Text style={[styles.breakdownSubtitle, { color: colors.textSec }]}>{rangeLabel}</Text>
         </View>
         <View style={styles.totalDisplay}>
           <Text style={[styles.totalLabel, { color: colors.textSec }]}>Total</Text>
@@ -309,7 +298,7 @@ const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, o
             data={data}
             size={Math.min(SCREEN_WIDTH * 0.45, 160)}
             strokeWidth={24}
-            selectedIndex={localSelected}
+            selectedIndex={selectedIndex}
             onSelect={handleSelect}
             centerData={centerData}
             colors={colors}
@@ -324,11 +313,28 @@ const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, o
 
       <View style={styles.legendList}>
         {data.map((item, index) => (
-          <CategoryInsightRow
-            key={item.name} name={item.name} amount={item.value} percentage={item.percentage} color={item.color}
-            icon={item.icon} currency={currency} index={index} isSelected={localSelected === index}
-            onPress={() => handleListSelect(index)} colors={colors}
-          />
+          <React.Fragment key={item.name}>
+            <CategoryInsightRow
+              name={item.name} amount={item.value} percentage={item.percentage} color={item.color}
+              icon={item.icon} currency={currency} index={index} isSelected={selectedIndex === index}
+              onPress={() => handleSelect(index)} colors={colors}
+            />
+            {selectedIndex === index && (
+              <View>
+                <TouchableOpacity accessibilityRole="button" onPress={() => onSelectCategory(null)} style={styles.categoryAction}>
+                  <Text style={{ color: colors.primary, fontWeight: '700' }}>Show all categories</Text>
+                </TouchableOpacity>
+                {transactions.slice(0, visibleCount).map(row => (
+                  <TransactionRow key={row.id} item={row} currency={currency} colors={colors} showDate />
+                ))}
+                {transactions.length > visibleCount && (
+                  <TouchableOpacity accessibilityRole="button" onPress={() => setVisibleCount(count => count + 10)} style={styles.categoryAction}>
+                    <Text style={{ color: colors.primary }}>Show more transactions</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+          </React.Fragment>
         ))}
       </View>
     </Surface>
@@ -336,7 +342,7 @@ const SpendingBreakdownCard = ({ data, total, currency, colors, selectedIndex, o
 };
 
 // --- INDIVIDUAL TRANSACTION ROW ---
-const TransactionRow = ({ item, currency, colors }) => {
+const TransactionRow = ({ item, currency, colors, showDate }) => {
   const isIncome = item.type === 'income';
   const amountColor = isIncome ? colors.success : colors.text;
   const iconColor = isIncome ? colors.success : colors.error;
@@ -356,7 +362,7 @@ const TransactionRow = ({ item, currency, colors }) => {
         </View>
       </View>
       <View style={styles.transactionRight}>
-        <Text style={[styles.transactionAmount, { color: amountColor }]}>{isIncome ? '+' : '-'}{currency}{parseFloat(item.amount).toLocaleString(undefined)}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.transactionAmount, { color: amountColor }]}>{isIncome ? '+' : '-'}{currency}{parseFloat(item.amount).toLocaleString(undefined)}</Text>
         {item.paymentMode && <Text style={[styles.transactionPayment, { color: colors.textSec }]}>{item.paymentMode}</Text>}
       </View>
     </View>
@@ -370,8 +376,13 @@ export default function FinancialInsightsScreen({ navigation }) {
   const [timeFilter, setTimeFilter] = useState('Month');
   const [selectedCategory, setSelectedCategory] = useState(null);
 
-  const todayDateStr = new Date().toISOString().split('T')[0];
+  const today = new Date();
+  const todayDateStr = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
   const [selectedDate, setSelectedDate] = useState(todayDateStr);
+  const selectDay = React.useCallback(date => {
+    setSelectedDate(date);
+    setSelectedCategory(null);
+  }, []);
 
   // 1. DATA FOR THE CALENDAR (Never filtered by time limit - shows future split days)
   const allExpensesForCalendar = (allRawData || []).filter(item => item.type === 'expense' || !item.type);
@@ -416,13 +427,35 @@ export default function FinancialInsightsScreen({ navigation }) {
     return sorted;
   }, [categoryTotals, displayTotalExpense]);
 
+  const categoryIndex = sortedCategories.findIndex(item => item.name === selectedCategory);
+  const matchingTransactions = selectedCategory === null ? [] : displayExpenses
+    .filter(item => (item.category || 'Other') === selectedCategory)
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+
   const monthlyBudget = budget || 7000;
+
+  const periodLabel = filter => {
+    const start = new Date();
+    const end = new Date(start);
+    if (filter === 'Week') {
+      start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+      end.setTime(start.getTime());
+      end.setDate(start.getDate() + 6);
+    } else if (filter === 'Month') {
+      start.setDate(1);
+      end.setMonth(end.getMonth() + 1, 0);
+    } else {
+      start.setMonth(0, 1);
+      end.setMonth(11, 31);
+    }
+    return start.toLocaleDateString() + ' - ' + end.toLocaleDateString();
+  };
 
   const getFormattedDate = (dateString) => {
     if (!dateString) return '';
     const [y, m, d] = dateString.split('-');
     const dateObj = new Date(y, m - 1, d);
-    return dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   return (
@@ -460,7 +493,7 @@ export default function FinancialInsightsScreen({ navigation }) {
         <ExpenseCalendar
           expenses={allExpensesForCalendar}
           selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
+          onSelectDate={selectDay}
           colors={colors}
         />
 
@@ -506,7 +539,10 @@ export default function FinancialInsightsScreen({ navigation }) {
 
           <SpendingBreakdownCard
             data={sortedCategories} total={displayTotalExpense} currency={currency} colors={colors}
-            selectedIndex={selectedCategory} onSelectCategory={setSelectedCategory}
+            selectedIndex={categoryIndex < 0 ? null : categoryIndex}
+            onSelectCategory={setSelectedCategory}
+            transactions={matchingTransactions}
+            rangeLabel={selectedDate ? getFormattedDate(selectedDate) : periodLabel(timeFilter)}
           />
 
         </View>
@@ -574,14 +610,15 @@ const styles = StyleSheet.create({
   dateTitle: { fontSize: 20, fontWeight: '800', marginBottom: 4 },
   dateSubtitle: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   listHeader: { fontSize: 18, fontWeight: '700', marginBottom: 12, marginTop: 8 },
+  categoryAction: { minHeight: 46, justifyContent: 'center' },
   transactionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#88888815' },
   transactionLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   transactionIconBox: { width: 44, height: 44, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   transactionInfo: { flex: 1, paddingRight: 10 },
   transactionName: { fontSize: 15, fontWeight: '600', marginBottom: 4 },
   transactionCategory: { fontSize: 12 },
-  transactionRight: { alignItems: 'flex-end' },
-  transactionAmount: { fontSize: 16, fontWeight: '700', marginBottom: 4 },
+  transactionRight: { alignItems: 'flex-end', maxWidth: '48%' },
+  transactionAmount: { fontVariant: ['tabular-nums'], fontSize: 16, fontWeight: '700', marginBottom: 4 },
   transactionPayment: { fontSize: 11, fontWeight: '500' },
   emptyDayContainer: { alignItems: 'center', paddingVertical: 40 },
   emptyDayText: { fontSize: 16, fontWeight: '600', marginTop: 10 },

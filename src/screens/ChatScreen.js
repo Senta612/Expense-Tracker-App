@@ -355,7 +355,7 @@ export default function ChatScreen({ navigation }) {
     return {
       type: 'text',
       text: `Saved. **${currency}${amount}** for **${finalTitle}**.\n*(Cat: ${category} | Mode: ${paymentApp || paymentMode})*`,
-      showUndo: true,
+      transactionId: newId,
     };
   };
 
@@ -570,7 +570,7 @@ export default function ChatScreen({ navigation }) {
   // ── SEND ──────────────────────────────────────────────────────────────────────
   const sendMessage = (customText = null) => {
     const msgText = customText || input;
-    if (!msgText.trim()) return;
+    if (loading || !msgText.trim()) return;
 
     const userMsg = { id: Date.now().toString(), type: 'text', text: msgText, sender: 'user', timestamp: new Date() };
     setMessages(prev => [...prev, userMsg]);
@@ -612,7 +612,26 @@ export default function ChatScreen({ navigation }) {
   };
 
   // ── BUBBLE RENDERER ───────────────────────────────────────────────────────────
+  const undoTransaction = async id => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      await deleteExpense(id);
+      setLastAddedId(previous => previous === id ? null : previous);
+    } catch {
+      showAlert('Undo failed', 'Please retry.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const transactionsById = React.useMemo(
+    () => new Map(expenses.map(row => [row.id, row])),
+    [expenses],
+  );
+
   const renderBubble = ({ item }) => {
+    const transaction = transactionsById.get(item.transactionId);
     const isBot = item.sender === 'bot';
     const isChart = item.type === 'chart';
     const isRebalance = item.type === 'rebalance';
@@ -643,7 +662,7 @@ export default function ChatScreen({ navigation }) {
           ]}
           elevation={isBot ? 1 : 0}
         >
-          {item.type === 'text' && (
+          {item.type === 'text' && !item.transactionId && (
             <Text style={[styles.msgText, { color: isBot ? colors.text : '#FFF' }]}>
               {formatText(item.text)}
             </Text>
@@ -655,11 +674,41 @@ export default function ChatScreen({ navigation }) {
             <RebalanceBubble item={item} colors={colors} currency={currency} onConfirm={handleRebalanceConfirm} />
           )}
 
-          {isBot && item.showUndo && (
-            <TouchableOpacity onPress={() => sendMessage('Undo')} style={styles.undoBtn}>
-              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>↩ Undo</Text>
-            </TouchableOpacity>
-          )}
+          {item.transactionId && (transaction ? (
+            <View style={{ gap: 5 }}>
+              <Text style={{ color: colors.textSec, fontWeight: '600' }}>
+                {transaction.type === 'income' ? 'Income' : 'Expense'} saved
+              </Text>
+              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 22 }}>
+                {new Intl.NumberFormat(undefined, { style: 'currency', currency: transaction.currencyCode }).format(transaction.amount)}
+              </Text>
+              <Text style={{ color: colors.text, fontWeight: '600' }}>{transaction.name}</Text>
+              <Text style={{ color: colors.textSec }}>
+                {transaction.category} ? {new Date(transaction.date).toLocaleDateString()}
+              </Text>
+              <Text style={{ color: colors.textSec }}>{transaction.paymentApp || transaction.paymentMode}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={loading}
+                  style={[styles.entryAction, { backgroundColor: colors.selected }]}
+                  onPress={() => navigation.navigate('AddExpense', { expense: transaction })}
+                >
+                  <Text style={{ color: colors.primary, fontWeight: '700' }}>Edit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={loading}
+                  style={[styles.entryAction, { backgroundColor: colors.chip }]}
+                  onPress={() => undoTransaction(transaction.id)}
+                >
+                  <Text style={{ color: colors.text, fontWeight: '700' }}>Undo</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <Text style={{ color: colors.textSec }}>Transaction removed</Text>
+          ))}
 
           {!isChart && (
             <Text style={[styles.timestamp, { color: isBot ? colors.textSec : 'rgba(255,255,255,0.7)' }]}>
@@ -673,36 +722,36 @@ export default function ChatScreen({ navigation }) {
 
   // ── RENDER ────────────────────────────────────────────────────────────────────
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      edges={Platform.OS === 'android' ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        edges={Platform.OS === 'android' ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
+      >
 
-      <FinBotHelpModal visible={showHelpModal} onClose={() => setShowHelpModal(false)} onTryCommand={handleTryCommand} colors={colors} />
+        <FinBotHelpModal visible={showHelpModal} onClose={() => setShowHelpModal(false)} onTryCommand={handleTryCommand} colors={colors} />
 
-      {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
-            <IconButton icon="arrow-left" size={24} iconColor={colors.text} style={{ margin: 0 }} />
-          </TouchableOpacity>
-          <View style={styles.headerTitleContainer}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>FinBot AI</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-              <View style={[styles.onlineDot, { backgroundColor: '#00C853' }]} />
-              <Text style={{ color: colors.success, fontSize: 11, fontWeight: '600', marginLeft: 4 }}>Online</Text>
+        {/* Header */}
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
+              <IconButton icon="arrow-left" size={24} iconColor={colors.text} style={{ margin: 0 }} />
+            </TouchableOpacity>
+            <View style={styles.headerTitleContainer}>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>FinBot AI</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                <View style={[styles.onlineDot, { backgroundColor: '#00C853' }]} />
+                <Text style={{ color: colors.success, fontSize: 11, fontWeight: '600', marginLeft: 4 }}>Online</Text>
+              </View>
             </View>
           </View>
+
+          <TouchableOpacity onPress={() => setShowHelpModal(true)}>
+            <Surface style={[styles.helpBtn, { backgroundColor: colors.surface }]} elevation={2}>
+              <IconButton icon="help" size={20} iconColor={colors.primary} style={{ margin: 0 }} />
+            </Surface>
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity onPress={() => setShowHelpModal(true)}>
-          <Surface style={[styles.helpBtn, { backgroundColor: colors.surface }]} elevation={2}>
-            <IconButton icon="help" size={20} iconColor={colors.primary} style={{ margin: 0 }} />
-          </Surface>
-        </TouchableOpacity>
-      </View>
-
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View style={{ flex: 1 }}>
 
@@ -759,8 +808,8 @@ export default function ChatScreen({ navigation }) {
 
           </View>
         </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -787,7 +836,7 @@ const styles = StyleSheet.create({
   wideBubble: { padding: 20, borderRadius: 24, width: '100%' },
   msgText: { fontSize: 15, lineHeight: 22 },
   timestamp: { fontSize: 10, marginTop: 5, alignSelf: 'flex-end' },
-  undoBtn: { marginTop: 10, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: 'rgba(0,0,0,0.05)', alignSelf: 'flex-start', borderRadius: 14 },
+  entryAction: { minHeight: 44, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 16, marginTop: 6 },
 
   rebalanceBtn: { flex: 1, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 

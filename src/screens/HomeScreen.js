@@ -112,7 +112,7 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
 };
 
 // --- 2. EXPENSE PAGE ---
-const ExpensePage = ({ filter, searchQuery, sortBy, navigation, onConfirmDelete, parentExpandedId, setParentExpandedId }) => {
+const ExpensePage = ({ onScrollPosition, filter, searchQuery, sortBy, navigation, onConfirmDelete, parentExpandedId, setParentExpandedId }) => {
   const { getFilteredExpenses, colors, currency } = useExpenses();
   const toggleExpand = (id) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -133,6 +133,8 @@ const ExpensePage = ({ filter, searchQuery, sortBy, navigation, onConfirmDelete,
     <View style={{ width: width }}>
       <FlatList
         data={processedData}
+        scrollEventThrottle={32}
+        onScroll={({ nativeEvent }) => onScrollPosition(filter, nativeEvent.contentOffset.y)}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.listContent, { paddingTop: 15 }]}
         showsVerticalScrollIndicator={false}
@@ -354,6 +356,17 @@ export default function HomeScreen({ navigation }) {
   } = useExpenses();
 
   const [activeFilterIndex, setActiveFilterIndex] = useState(0);
+  const [collapsedFilters, setCollapsedFilters] = useState({});
+  const collapsed = collapsedFilters[FILTERS[activeFilterIndex]];
+  const onScrollPosition = React.useCallback((filter, offset) => {
+    // Separate thresholds prevent small scroll movements from toggling the card.
+    if (offset > 0 && offset < 80) return;
+    setCollapsedFilters(previous => {
+      const next = offset >= 80;
+      if (Boolean(previous[filter]) === next) return previous;
+      return { ...previous, [filter]: next };
+    });
+  }, []);
   const flatListRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('RECENT');
@@ -491,35 +504,46 @@ export default function HomeScreen({ navigation }) {
           setTempPeriod(budgetPeriod);
           setShowBudgetModal(true);
         }}
-        style={[styles.balanceCard, compact && styles.compactCard, { backgroundColor: colors.hero }]}
+        style={[styles.balanceCard, (compact || collapsed) && styles.compactCard, { backgroundColor: colors.hero }]}
       >
-        <View pointerEvents="none" style={styles.orbit} />
-        <View pointerEvents="none" style={[styles.orbit, { top: -66, right: -94 }]} />
-        <View style={styles.balanceRow}>
-          <Text style={styles.balanceLabel}>Available balance</Text>
-          <View style={styles.period}>
-            <Text style={styles.periodText}>{budgetPeriod}</Text>
-            <IconButton icon="pencil-outline" size={15} iconColor="#FFF" style={styles.editIcon} />
+        {collapsed ? (
+          <View style={styles.balanceRow}>
+            <Text style={styles.balanceLabel}>Available</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.summaryValue}>
+              {currency}{availableBalance.toLocaleString(undefined)}
+            </Text>
           </View>
-        </View>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.balanceAmount, compact && styles.compactAmount]}>
-          {currency}{availableBalance.toLocaleString(undefined)}
-        </Text>
-        {limit > 0 && !compact && (
-          <View style={styles.track}>
-            <View style={{
-              width: `${used * 100}%`,
-              height: '100%',
-              backgroundColor: availableBalance < 0 ? '#FFA6AE' : '#93E6FF',
-            }} />
-          </View>
+        ) : (
+          <>
+            <View pointerEvents="none" style={styles.orbit} />
+            <View pointerEvents="none" style={[styles.orbit, { top: -66, right: -94 }]} />
+            <View style={styles.balanceRow}>
+              <Text style={styles.balanceLabel}>Available balance</Text>
+              <View style={styles.period}>
+                <Text style={styles.periodText}>{budgetPeriod}</Text>
+                <IconButton icon="pencil-outline" size={15} iconColor="#FFF" style={styles.editIcon} />
+              </View>
+            </View>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.balanceAmount, compact && styles.compactAmount]}>
+              {currency}{availableBalance.toLocaleString(undefined)}
+            </Text>
+            {limit > 0 && !compact && (
+              <View style={styles.track}>
+                <View style={{
+                  width: `${used * 100}%`,
+                  height: '100%',
+                  backgroundColor: availableBalance < 0 ? '#FFA6AE' : '#93E6FF',
+                }} />
+              </View>
+            )}
+            <View style={styles.balanceRow}>
+              <Text style={styles.spent}>Spent {currency}{spentThisPeriod.toLocaleString(undefined)}</Text>
+              <Text style={styles.balanceLabel}>
+                {limit > 0 ? 'of ' + currency + limit.toLocaleString(undefined) : 'Edit budget'}
+              </Text>
+            </View>
+          </>
         )}
-        <View style={styles.balanceRow}>
-          <Text style={styles.spent}>Spent {currency}{spentThisPeriod.toLocaleString(undefined)}</Text>
-          <Text style={styles.balanceLabel}>
-            {limit > 0 ? 'of ' + currency + limit.toLocaleString(undefined) : 'Edit budget'}
-          </Text>
-        </View>
       </TouchableOpacity>
 
       <View style={[styles.searchContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -533,7 +557,7 @@ export default function HomeScreen({ navigation }) {
 
 
       <FlatList ref={flatListRef} data={FILTERS} keyExtractor={(item) => item} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onViewableItemsChanged={onViewableItemsChanged} viewabilityConfig={{ itemVisiblePercentThreshold: 50 }} renderItem={({ item }) => (
-        <ExpensePage filter={item} searchQuery={searchQuery} sortBy={sortBy} navigation={navigation} onConfirmDelete={confirmDelete} parentExpandedId={expandedId} setParentExpandedId={(id) => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setExpandedId(id); }} />
+        <ExpensePage onScrollPosition={onScrollPosition} filter={item} searchQuery={searchQuery} sortBy={sortBy} navigation={navigation} onConfirmDelete={confirmDelete} parentExpandedId={expandedId} setParentExpandedId={(id) => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setExpandedId(id); }} />
       )}
       />
 
@@ -586,6 +610,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
   chartButton: { borderRadius: 16, padding: 2, elevation: 1 },
   compactHeader: { paddingVertical: 4 },
+  summaryValue: { flexShrink: 1, color: '#FFFFFF', fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
   compactCard: { paddingVertical: 9, marginBottom: 8 },
   compactAmount: { fontSize: 26, marginBottom: 5 },
   balanceCard: {
@@ -615,7 +640,7 @@ const styles = StyleSheet.create({
   dateTextDay: { fontSize: 14, fontWeight: '600', textTransform: 'uppercase' },
   itemTitle: { fontSize: 16, fontWeight: '600' },
   itemCategory: { fontSize: 14, marginTop: 2 },
-  itemAmount: { fontSize: 16, fontWeight: '700' },
+  itemAmount: { fontVariant: ['tabular-nums'], fontSize: 16, fontWeight: '700' },
   expandedContent: { paddingHorizontal: 16, paddingBottom: 20 },
   inputContainer: { borderRadius: 16, overflow: 'hidden', padding: 15, marginBottom: 12 },
   noteBox: { marginBottom: 15, padding: 12, backgroundColor: 'rgba(0,0,0,0.03)', borderRadius: 12 },

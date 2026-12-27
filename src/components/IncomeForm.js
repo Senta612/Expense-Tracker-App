@@ -14,6 +14,7 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
     const [description, setDescription] = useState(initialData?.description || '');
     const [date, setDate] = useState(initialData ? new Date(initialData.date) : new Date());
 
+    const [detailsOpen, setDetailsOpen] = useState(Boolean(initialData?.description));
     const [showPicker, setShowPicker] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
@@ -69,10 +70,24 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
                 </TouchableOpacity>
                 {showPicker && (<DateTimePicker value={date} mode="date" display="default" onChange={(e, d) => { setShowPicker(false); if (d) setDate(d); }} />)}
 
-                <Label icon="note-text-outline" text="Notes (Optional)" />
-                <TextInput style={[styles.simpleInput, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border, height: 60, textAlignVertical: 'top' }]} placeholder="Add notes..." placeholderTextColor={colors.textSec} value={description} onChangeText={setDescription} multiline />
+                <Button
+                    mode="text"
+                    icon={detailsOpen ? 'chevron-up' : 'chevron-down'}
+                    accessibilityState={{ expanded: detailsOpen }}
+                    onPress={() => setDetailsOpen(open => !open)}
+                    textColor={colors.primary}
+                    contentStyle={{ minHeight: 46 }}
+                >
+                    {detailsOpen ? 'Hide details' : 'More details'}
+                </Button>
+                {detailsOpen && (
+                    <View>
+                        <Label icon="note-text-outline" text="Notes (Optional)" />
+                        <TextInput style={[styles.simpleInput, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border, height: 60, textAlignVertical: 'top' }]} placeholder="Add notes..." placeholderTextColor={colors.textSec} value={description} onChangeText={setDescription} multiline />
+                    </View>
+                )}
 
-                <Button mode="contained" onPress={handleSave} loading={isSaving} style={[styles.saveBtn, { backgroundColor: colors.action }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
+                <Button mode="contained" onPress={handleSave} loading={isSaving} disabled={isSaving} style={[styles.saveBtn, { backgroundColor: colors.action }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
                     {isSaving ? "Saving..." : "Add to Wallet"}
                 </Button>
             </Surface>
