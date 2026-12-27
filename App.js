@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { Platform, View } from 'react-native';
-import { Provider as PaperProvider, IconButton } from 'react-native-paper';
+import { Platform, StyleSheet, View } from 'react-native';
+import { Provider as PaperProvider, Icon } from 'react-native-paper';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -34,89 +34,82 @@ try {
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const renderWhatsAppTab = (focused, outlineIcon, filledIcon, colors) => {
-  return (
-    <View style={{
-      width: 64,
-      height: 32,
-      backgroundColor: focused ? colors.primary + '1A' : 'transparent',
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: 8,
-    }}>
-      <IconButton
-        icon={focused ? filledIcon : outlineIcon}
-        size={24}
-        iconColor={focused ? colors.primary : colors.textSec}
-        style={{ margin: 0, width: 24, height: 24 }}
-      />
-    </View>
-  );
+const tabIcons = {
+  Home: ['home-outline', 'home'],
+  Stats: ['chart-bar', 'chart-bar'],
+  Filter: ['filter-outline', 'filter'],
+  Settings: ['cog-outline', 'cog'],
 };
 
+const styles = StyleSheet.create({
+  tabBar: {
+    borderTopWidth: 0,
+    elevation: 0,
+    shadowOpacity: 0,
+    paddingHorizontal: 20,
+    paddingTop: 6,
+  },
+  dock: {
+    position: 'absolute',
+    top: 0,
+    left: 14,
+    right: 14,
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    elevation: 5,
+    shadowColor: '#101828',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 7,
+  },
+  tab: { borderRadius: 18, overflow: 'hidden' },
+  label: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+});
+
 function MainTabs() {
-  const { colors } = useExpenses();
+  const { colors, isDark } = useExpenses();
   const insets = useSafeAreaInsets();
-  const bottomPadding = Platform.OS === 'android' ? Math.max(12, insets.bottom) : 28;
+  const bottomGap = Math.max(12, insets.bottom);
+  const activeColor = isDark ? '#AFCBFF' : '#2456C4';
 
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          height: (Platform.OS === 'ios' ? 60 : 68) + bottomPadding,
-          paddingBottom: bottomPadding,
-          paddingTop: 0,
-          elevation: 0,
-          shadowOpacity: 0,
-        },
-        tabBarActiveTintColor: colors.text,
+        tabBarHideOnKeyboard: true,
+        tabBarLabelPosition: 'below-icon',
+        tabBarStyle: [
+          styles.tabBar,
+          {
+            backgroundColor: colors.background,
+            height: 72 + bottomGap,
+            paddingBottom: bottomGap + 6,
+          },
+        ],
+        tabBarBackground: () => (
+          <View
+            pointerEvents="none"
+            style={[styles.dock, {
+              bottom: bottomGap,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+            }]}
+          />
+        ),
+        tabBarActiveTintColor: activeColor,
+        tabBarActiveBackgroundColor: isDark ? '#233859' : '#E8F0FF',
         tabBarInactiveTintColor: colors.textSec,
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '600',
-          marginTop: 4,
-          marginBottom: Platform.OS === 'android' ? 8 : 0,
-        }
-      }}
+        tabBarItemStyle: styles.tab,
+        tabBarLabelStyle: styles.label,
+        tabBarIcon: ({ focused, color }) => (
+          <Icon source={tabIcons[route.name][focused ? 1 : 0]} size={24} color={color} />
+        ),
+      })}
     >
-      {/* ✨ FIX: Renamed these back to their original names so buttons work! */}
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarLabel: 'Home',
-          tabBarIcon: ({ focused }) => renderWhatsAppTab(focused, "home-outline", "home", colors)
-        }}
-      />
-      <Tab.Screen
-        name="Stats"
-        component={StatsScreen}
-        options={{
-          tabBarLabel: 'Stats',
-          tabBarIcon: ({ focused }) => renderWhatsAppTab(focused, "chart-pie-outline", "chart-pie", colors)
-        }}
-      />
-      <Tab.Screen
-        name="Filter"
-        component={FilterScreen}
-        options={{
-          tabBarLabel: 'Filter',
-          tabBarIcon: ({ focused }) => renderWhatsAppTab(focused, "filter-outline", "filter", colors)
-        }}
-      />
-      <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{
-          tabBarLabel: 'Settings',
-          tabBarIcon: ({ focused }) => renderWhatsAppTab(focused, "cog-outline", "cog", colors)
-        }}
-      />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Stats" component={StatsScreen} />
+      <Tab.Screen name="Filter" component={FilterScreen} />
+      <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
 }
