@@ -190,7 +190,7 @@ const BudgetCard = ({ spent, budget, currency, colors }) => {
                 style={[
                   styles.progressBarFill,
                   {
-                    backgroundColor: isOverBudget ? colors.error : colors.primary,
+                    backgroundColor: isOverBudget ? colors.error : colors.action,
                     width: progressAnim.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] })
                   }
                 ]}
@@ -446,10 +446,10 @@ export default function FinancialInsightsScreen({ navigation }) {
             }}
             style={[
               styles.filterPill,
-              timeFilter === filter && !selectedDate ? { backgroundColor: colors.primary } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }
+              timeFilter === filter && !selectedDate ? { backgroundColor: colors.selected } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }
             ]}
           >
-            <Text style={[styles.filterText, { color: timeFilter === filter && !selectedDate ? '#FFF' : colors.textSec }]}>{filter}</Text>
+            <Text style={[styles.filterText, { color: timeFilter === filter && !selectedDate ? colors.primary : colors.textSec }]}>{filter}</Text>
           </TouchableOpacity>
         ))}
       </View>

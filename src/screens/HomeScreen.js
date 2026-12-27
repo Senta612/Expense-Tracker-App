@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Alert, View, FlatList, StyleSheet, TouchableOpacity, StatusBar, TextInput, LayoutAnimation, Platform, Animated, Modal, Dimensions, Easing } from 'react-native';
+import { Alert, View, FlatList, StyleSheet, TouchableOpacity, StatusBar, TextInput, LayoutAnimation, Platform, Animated, Modal, Dimensions, useWindowDimensions, Easing } from 'react-native';
 import { Text, FAB, IconButton, Surface, Portal, Button, Avatar, SegmentedButtons } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpenses } from '../context/ExpenseContext';
@@ -31,7 +31,7 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
     if (isTodayFilter) {
       const iconMap = { 'Food': 'silverware-fork-knife', 'Travel': 'car', 'Bills': 'file-document-outline', 'Shopping': 'shopping', 'Health': 'medical-bag', 'Other': 'dots-horizontal', 'Entertainment': 'movie-open', 'Education': 'school', 'Investment': 'chart-line' };
       const iconName = iconMap[item.category] || 'cash';
-      return <IconButton icon={iconName} size={24} iconColor={colors.text} style={{ margin: 0 }} />;
+      return <IconButton icon={iconName} size={24} iconColor={colors.primary} style={{ margin: 0 }} />;
     }
 
     const dateObj = new Date(item.date);
@@ -55,16 +55,16 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
   };
 
   return (
-    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateX: slideAnim }], marginBottom: 12 }}>
-      <Surface style={[styles.card, { backgroundColor: colors.surface, borderColor: isOpen ? (isIncome ? colors.success : colors.primary) : 'transparent', borderWidth: isOpen ? 1 : 0, elevation: isOpen ? 6 : 1, transform: [{ scale: isOpen ? 1.02 : 1 }] }]}>
+    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateX: slideAnim }], marginBottom: 10 }}>
+      <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: isOpen ? (isIncome ? colors.success : colors.primary) : colors.border, borderWidth: 1 }]}>
         <TouchableOpacity activeOpacity={0.8} onPress={() => toggleExpand(item.id)} style={styles.cardHeader}>
-          <View style={[styles.iconBox, { backgroundColor: isIncome ? colors.success + '15' : colors.chip }]}>{renderLeftBox()}</View>
+          <View style={[styles.iconBox, { backgroundColor: isIncome ? colors.success + '15' : colors.selected }]}>{renderLeftBox()}</View>
           <View style={{ flex: 1, paddingHorizontal: 12 }}>
-            <Text style={[styles.itemTitle, { color: colors.text }]}>{item.name}</Text>
-            {!isOpen && <Text style={[styles.itemCategory, { color: colors.textSec }]}>{item.category} • {item.paymentMode || 'UPI'}</Text>}
+            <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={isOpen ? undefined : 1}>{item.name}</Text>
+            {!isOpen && <Text style={[styles.itemCategory, { color: colors.textSec }]} numberOfLines={1}>{item.category} • {item.paymentMode || 'UPI'}</Text>}
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.itemAmount, { color: isIncome ? colors.success : colors.error }]}>
+          <View style={{ alignItems: 'flex-end', maxWidth: '48%' }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.itemAmount, { color: isIncome ? colors.success : colors.error }]}>
               {isIncome ? '+' : '-'}{new Intl.NumberFormat(undefined, { style: 'currency', currency: item.currencyCode }).format(item.amount)}
             </Text>
             {isOpen ? <IconButton icon="chevron-up" size={20} iconColor={colors.primary} style={{ margin: 0, marginTop: 4 }} /> : <Text style={{ fontSize: 14, color: colors.textSec, marginTop: 4 }}>{new Date(item.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>}
@@ -102,7 +102,7 @@ const ExpenseCard = ({ item, index, colors, currency, isOpen, toggleExpand, onEd
             ) : <Text style={{ color: colors.textSec, fontSize: 14, fontStyle: 'italic', marginBottom: 15 }}>No notes added.</Text>}
             <View style={styles.actionRow}>
               <Button mode="outlined" onPress={() => onDelete(item)} style={{ flex: 1, borderColor: colors.error, borderRadius: 12, marginRight: 10, borderWidth: 1 }} textColor={colors.error} icon="trash-can-outline">Delete</Button>
-              <Button mode="contained" onPress={() => onEdit(item)} style={{ flex: 1, borderRadius: 12 }} buttonColor={colors.primary} textColor="#FFF" icon="pencil">Edit</Button>
+              <Button mode="contained" onPress={() => onEdit(item)} style={{ flex: 1, borderRadius: 12 }} buttonColor={colors.action} textColor="#FFF" icon="pencil">Edit</Button>
             </View>
           </View>
         )}
@@ -324,7 +324,7 @@ const OnboardingTutorial = ({ visible, onComplete, colors }) => {
     const slides = [
         { title: "Welcome to FinApp! 🎉", desc: "The smartest, fastest way to track your money and stay on budget.", icon: "rocket-launch" },
         { title: "Smart Wallet 💳", desc: "Tap your Balance Card at the top of the home screen anytime to configure your Monthly or Weekly budget.", icon: "wallet-outline" },
-        { title: "Meet FinBot 🤖", desc: "Don't want to fill out forms? Tap the left purple button to Ask FinBot. Just type 'Lunch 200' and it saves automatically!", icon: "robot-outline" }
+        { title: "Meet FinBot 🤖", desc: "Don't want to fill out forms? Tap the robot button to Ask FinBot. Just type 'Lunch 200' and it saves automatically!", icon: "robot-outline" }
     ];
 
     const handleNext = () => {
@@ -352,7 +352,7 @@ const OnboardingTutorial = ({ visible, onComplete, colors }) => {
                         ))}
                     </View>
 
-                    <Button mode="contained" onPress={handleNext} buttonColor={colors.primary} textColor="#FFF" style={styles.onboardingBtn} labelStyle={{fontSize: 16, fontWeight: 'bold'}}>
+                    <Button mode="contained" onPress={handleNext} buttonColor={colors.action} textColor="#FFF" style={styles.onboardingBtn} labelStyle={{fontSize: 16, fontWeight: 'bold'}}>
                         {step === slides.length - 1 ? "Get Started" : "Next"}
                     </Button>
 
@@ -365,6 +365,8 @@ const OnboardingTutorial = ({ visible, onComplete, colors }) => {
 
 // --- MAIN HOME SCREEN ---
 export default function HomeScreen({ navigation }) {
+  const { height: windowHeight } = useWindowDimensions();
+  const compact = windowHeight < 740;
   const {
     deleteExpense, addExpense, username, currency, budget, budgetPeriod,
     updateBudgetConfig, getBalanceData, colors, isDark,
@@ -446,6 +448,8 @@ export default function HomeScreen({ navigation }) {
   };
 
   const { spentThisPeriod, availableBalance } = getBalanceData();
+  const limit = availableBalance + spentThisPeriod;
+  const used = limit > 0 ? Math.min(1, spentThisPeriod / limit) : 0;
 
   const PremiumMenuOption = ({ label, icon, color, onPress }) => (
     <TouchableOpacity activeOpacity={0.7} onPress={onPress} style={styles.premiumMenuRow}>
@@ -477,10 +481,10 @@ export default function HomeScreen({ navigation }) {
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
 
       {/* HEADER */}
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.greeting, { color: colors.textSec }]}>Namaste, {username}</Text>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>My Spending</Text>
+      <View style={[styles.header, compact && styles.compactHeader]}>
+        <View style={{ flex: 1 }}>
+          {!compact && <Text style={[styles.greeting, { color: colors.textSec }]} numberOfLines={1}>Hello, {username}</Text>}
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Overview</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
 
@@ -498,28 +502,49 @@ export default function HomeScreen({ navigation }) {
         </View>
       </View>
 
-      {/* SMART BALANCE CARD */}
-      <TouchableOpacity activeOpacity={0.8} onPress={() => { setTempBudget(budget); setTempPeriod(budgetPeriod); setShowBudgetModal(true); }}>
-        <Surface style={[styles.balanceCard, { backgroundColor: colors.surface }]}>
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-              <Text style={[styles.balanceLabel, { color: colors.textSec, marginBottom: 0 }]}>Spent ({budgetPeriod})</Text>
-              <IconButton icon="pencil" size={12} iconColor={colors.textSec} style={{ margin: 0, marginLeft: 2 }} />
-            </View>
-            <Text style={[styles.balanceAmount, { color: colors.error }]}>-{currency}{spentThisPeriod.toLocaleString(undefined)}</Text>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityHint="Edit your budget"
+        activeOpacity={0.9}
+        onPress={() => {
+          setTempBudget(budget);
+          setTempPeriod(budgetPeriod);
+          setShowBudgetModal(true);
+        }}
+        style={[styles.balanceCard, compact && styles.compactCard, { backgroundColor: colors.hero }]}
+      >
+        <View pointerEvents="none" style={styles.orbit} />
+        <View pointerEvents="none" style={[styles.orbit, { top: -66, right: -94 }]} />
+        <View style={styles.balanceRow}>
+          <Text style={styles.balanceLabel}>Available balance</Text>
+          <View style={styles.period}>
+            <Text style={styles.periodText}>{budgetPeriod}</Text>
+            <IconButton icon="pencil-outline" size={15} iconColor="#FFF" style={styles.editIcon} />
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.balanceLabel, { color: colors.textSec }]}>Available Limit</Text>
-            <Text style={[styles.balanceAmount, { color: availableBalance < 0 ? colors.error : colors.success }]}>
-              {currency}{availableBalance.toLocaleString(undefined)}
-            </Text>
+        </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.balanceAmount, compact && styles.compactAmount]}>
+          {currency}{availableBalance.toLocaleString(undefined)}
+        </Text>
+        {limit > 0 && !compact && (
+          <View style={styles.track}>
+            <View style={{
+              width: `${used * 100}%`,
+              height: '100%',
+              backgroundColor: availableBalance < 0 ? '#FFA6AE' : '#93E6FF',
+            }} />
           </View>
-        </Surface>
+        )}
+        <View style={styles.balanceRow}>
+          <Text style={styles.spent}>Spent {currency}{spentThisPeriod.toLocaleString(undefined)}</Text>
+          <Text style={styles.balanceLabel}>
+            {limit > 0 ? 'of ' + currency + limit.toLocaleString(undefined) : 'Edit budget'}
+          </Text>
+        </View>
       </TouchableOpacity>
 
-      <View style={[styles.searchContainer, { backgroundColor: colors.surface }]}>
+      <View style={[styles.searchContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <IconButton icon="magnify" size={20} iconColor={colors.textSec} style={{ margin: 0 }} />
-        <TextInput placeholder="Search name or amount..." placeholderTextColor={colors.textSec} value={searchQuery} onChangeText={setSearchQuery} style={[styles.searchInput, { color: colors.text }]} />
+        <TextInput placeholder="Search transactions" placeholderTextColor={colors.textSec} value={searchQuery} onChangeText={setSearchQuery} style={[styles.searchInput, { color: colors.text }]} />
         {searchQuery.length > 0 && <TouchableOpacity onPress={() => setSearchQuery('')}><IconButton icon="close-circle" size={16} iconColor={colors.textSec} style={{ margin: 0 }} /></TouchableOpacity>}
       </View>
 
@@ -532,8 +557,8 @@ export default function HomeScreen({ navigation }) {
       )}
       />
 
-      <FAB icon="robot-outline" color="#fff" style={[styles.fabLeft, { backgroundColor: colors.accent || '#6200EE' }]} onPress={() => navigation.navigate('Chat')} />
-      <FAB icon="plus" color="#fff" style={[styles.fab, { backgroundColor: colors.primary }]} onPress={() => navigation.navigate('AddExpense')} />
+      <FAB icon="robot-outline" accessibilityLabel="Open FinBot" color={colors.primary} style={[styles.fabLeft, { backgroundColor: colors.surface }]} onPress={() => navigation.navigate('Chat')} />
+      <FAB icon="plus" accessibilityLabel="Add transaction" label="Add" color="#fff" style={[styles.fab, { backgroundColor: colors.action }]} onPress={() => navigation.navigate('AddExpense')} />
 
       {/* 🛠️ MODALS & MENUS */}
       
@@ -563,7 +588,7 @@ export default function HomeScreen({ navigation }) {
           <Text style={{ fontSize: 24, fontWeight: 'bold', color: colors.text }}>{currency}</Text>
           <TextInput value={tempBudget} onChangeText={setTempBudget} keyboardType="numeric" style={{ flex: 1, fontSize: 24, fontWeight: 'bold', color: colors.text, paddingVertical: 15, marginLeft: 10 }} placeholder="0" placeholderTextColor={colors.textSec} />
         </View>
-        <Button mode="contained" onPress={handleSaveBudget} buttonColor={colors.primary} textColor="#FFF" contentStyle={{ height: 50 }}>Save Config</Button>
+        <Button mode="contained" onPress={handleSaveBudget} buttonColor={colors.action} textColor="#FFF" contentStyle={{ height: 50 }}>Save budget</Button>
       </BottomSheet>
 
       <AlertModal visible={deleteVisible} onClose={() => setDeleteVisible(false)} colors={colors}>
@@ -580,7 +605,7 @@ export default function HomeScreen({ navigation }) {
 
       <OnboardingTutorial visible={isFirstLaunch} onComplete={completeTutorial} colors={colors} />
 
-      <Animated.View style={[styles.undoContainer, { transform: [{ translateY: undoAnim }] }]}><Surface style={[styles.undoBar, { backgroundColor: '#333' }]} elevation={4}><View style={{ flexDirection: 'row', alignItems: 'center' }}><IconButton icon="trash-can-outline" size={20} iconColor="#FFF" /><Text style={{ color: '#FFF', fontWeight: 'bold' }}>Deleted.</Text></View><TouchableOpacity onPress={handleUndo} style={{ padding: 10 }}><Text style={{ color: colors.primary, fontWeight: 'bold', fontSize: 16 }}>UNDO</Text></TouchableOpacity></Surface></Animated.View>
+      <Animated.View style={[styles.undoContainer, { transform: [{ translateY: undoAnim }] }]}><Surface style={[styles.undoBar, { backgroundColor: '#17263E' }]} elevation={4}><View style={{ flexDirection: 'row', alignItems: 'center' }}><IconButton icon="trash-can-outline" size={20} iconColor="#FFF" /><Text style={{ color: '#FFF', fontWeight: 'bold' }}>Transaction deleted</Text></View><TouchableOpacity onPress={handleUndo} style={{ padding: 10 }}><Text style={{ color: "#B4D2FF", fontWeight: 'bold', fontSize: 16 }}>Undo</Text></TouchableOpacity></Surface></Animated.View>
     </SafeAreaView>
   );
 }
@@ -588,17 +613,33 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
-  headerTitle: { fontSize: 26, fontWeight: '800', marginLeft: 15 },
-  chartButton: { borderRadius: 50, padding: 6, elevation: 3 },
-  balanceCard: { marginHorizontal: 24, marginBottom: 15, padding: 20, borderRadius: 16, elevation: 2, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  balanceLabel: { fontSize: 14, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
-  balanceAmount: { fontSize: 26, fontWeight: '800' },
-  searchContainer: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 24, marginBottom: 15, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16, elevation: 2 },
+  headerTitle: { fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
+  chartButton: { borderRadius: 16, padding: 2, elevation: 1 },
+  compactHeader: { paddingVertical: 4 },
+  compactCard: { paddingVertical: 9, marginBottom: 8 },
+  compactAmount: { fontSize: 26, marginBottom: 5 },
+  balanceCard: {
+    marginHorizontal: 18, marginBottom: 14, paddingHorizontal: 20,
+    paddingVertical: 16, borderRadius: 26, overflow: 'hidden',
+  },
+  orbit: {
+    position: 'absolute', width: 210, height: 210, borderRadius: 105,
+    top: -90, right: -66, borderWidth: 24, borderColor: '#FFFFFF0C',
+  },
+  balanceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 },
+  balanceLabel: { fontSize: 14, color: '#E0ECFF', fontWeight: '500' },
+  period: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF20', paddingHorizontal: 11, borderRadius: 16 },
+  periodText: { fontSize: 13, fontWeight: '600', color: '#FFFFFF' },
+  editIcon: { margin: 0, marginLeft: 5, width: 18, height: 30 },
+  balanceAmount: { fontSize: 34, fontWeight: '800', color: '#FFFFFF', marginBottom: 12, fontVariant: ['tabular-nums'] },
+  track: { height: 6, backgroundColor: '#FFFFFF35', borderRadius: 3, overflow: 'hidden', marginBottom: 10 },
+  spent: { fontWeight: '600', color: '#FFFFFF', fontSize: 14 },
+  searchContainer: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 18, marginBottom: 12, paddingHorizontal: 10, minHeight: 48, borderRadius: 18, borderWidth: 1 },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8, marginLeft: 5 },
-  listContent: { paddingHorizontal: 24, paddingBottom: 100 },
-  card: { borderRadius: 16, overflow: 'hidden' },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16 },
-  iconBox: { width: 56, height: 56, borderRadius: 18, justifyContent: 'center', alignItems: 'center', marginRight: 15 },
+  listContent: { paddingHorizontal: 18, paddingBottom: 112 },
+  card: { borderRadius: 20, overflow: 'hidden' },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 13 },
+  iconBox: { width: 46, height: 46, borderRadius: 15, justifyContent: 'center', alignItems: 'center' },
   dateTextBig: { fontSize: 14, fontWeight: 'bold' },
   dateTextNum: { fontSize: 16, fontWeight: 'bold', lineHeight: 18 },
   dateTextDay: { fontSize: 14, fontWeight: '600', textTransform: 'uppercase' },

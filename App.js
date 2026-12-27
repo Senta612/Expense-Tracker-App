@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { Provider as PaperProvider, Icon } from 'react-native-paper';
+import { Provider as PaperProvider, Icon, MD3DarkTheme, MD3LightTheme } from 'react-native-paper';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -67,10 +67,9 @@ const styles = StyleSheet.create({
 });
 
 function MainTabs() {
-  const { colors, isDark } = useExpenses();
+  const { colors } = useExpenses();
   const insets = useSafeAreaInsets();
   const bottomGap = Math.max(12, insets.bottom);
-  const activeColor = isDark ? '#AFCBFF' : '#2456C4';
 
   return (
     <Tab.Navigator
@@ -96,8 +95,8 @@ function MainTabs() {
             }]}
           />
         ),
-        tabBarActiveTintColor: activeColor,
-        tabBarActiveBackgroundColor: isDark ? '#233859' : '#E8F0FF',
+        tabBarActiveTintColor: colors.primary,
+        tabBarActiveBackgroundColor: colors.selected,
         tabBarInactiveTintColor: colors.textSec,
         tabBarItemStyle: styles.tab,
         tabBarLabelStyle: styles.label,
@@ -140,6 +139,33 @@ function AppNavigator() {
   );
 }
 
+function ThemedApp() {
+  const { colors, isDark } = useExpenses();
+  const base = isDark ? MD3DarkTheme : MD3LightTheme;
+  const theme = {
+    ...base,
+    roundness: 5,
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      surface: colors.surface,
+      onSurface: colors.text,
+      onSurfaceVariant: colors.textSec,
+      primary: colors.primary,
+      onPrimary: colors.background,
+      secondaryContainer: colors.selected,
+      onSecondaryContainer: colors.primary,
+      outline: colors.border,
+    },
+  };
+
+  return (
+    <PaperProvider theme={theme}>
+      <AppNavigator />
+    </PaperProvider>
+  );
+}
+
 export default function App() {
   useEffect(() => {
     async function requestPermissions() {
@@ -175,9 +201,7 @@ export default function App() {
 
   return (
     <ExpenseProvider>
-      <PaperProvider>
-        <AppNavigator />
-      </PaperProvider>
+      <ThemedApp />
     </ExpenseProvider>
   );
 }

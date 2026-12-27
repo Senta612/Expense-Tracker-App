@@ -36,7 +36,7 @@ export default function Short({ filter, setFilter, activeSort, onSortPress, sort
             <IconButton icon="sort" size={20} iconColor={colors.text} style={{ margin: 0 }} />
         </TouchableOpacity>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         {/* Filter Chips */}
         {filters.map((item) => {
@@ -44,17 +44,19 @@ export default function Short({ filter, setFilter, activeSort, onSortPress, sort
           return (
             <TouchableOpacity
               key={item}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
               onPress={() => setFilter(item)}
               style={[
                 styles.chip,
                 isActive 
-                    ? { backgroundColor: colors.primary, borderColor: colors.primary } // Active Theme
+                    ? { backgroundColor: colors.selected, borderColor: colors.selected } // Active Theme
                     : { backgroundColor: colors.surface, borderColor: colors.border }  // Inactive Theme
               ]}
             >
               <Text style={[
                   styles.text, 
-                  { color: isActive ? '#FFF' : colors.textSec, fontWeight: isActive ? 'bold' : '500' }
+                  { color: isActive ? colors.primary : colors.textSec, fontWeight: isActive ? 'bold' : '500' }
               ]}>
                 {item}
               </Text>
@@ -67,8 +69,8 @@ export default function Short({ filter, setFilter, activeSort, onSortPress, sort
 }
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 15 },
-  scroll: { paddingHorizontal: 24, alignItems: 'center' },
+  container: { marginBottom: 12 },
+  scroll: { paddingHorizontal: 18, alignItems: 'center' },
   sortBtn: {
     width: 40, height: 40,
     borderRadius: 12,
@@ -76,13 +78,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginRight: 10
   },
-  divider: { width: 1, height: 20, backgroundColor: '#ddd', marginRight: 10 },
+  divider: { width: 1, height: 20, marginRight: 10 },
   chip: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: 18,
     marginRight: 8,
     borderWidth: 1,
   },
-  text: { fontSize: 13 }
+  text: { fontSize: 14 }
 });

@@ -161,7 +161,7 @@ export default function Compare({ expenses }) {
               </View>
             ))}
           </ScrollView>
-          <Button mode="contained" onPress={() => setShowInsight(false)} style={styles.closeBtn} buttonColor={colors.primary} textColor="#FFF">Close Report</Button>
+          <Button mode="contained" onPress={() => setShowInsight(false)} style={styles.closeBtn} buttonColor={colors.action} textColor="#FFF">Close Report</Button>
         </Modal>
       </Portal>
 

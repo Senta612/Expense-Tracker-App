@@ -46,7 +46,7 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
             <View style={styles.liveCalc}>
                 <Text style={{ color: colors.textSec }}>Balance: {currency}{availableBalance.toLocaleString(undefined)}</Text>
                 <Text style={{ color: colors.textSec }}> → </Text>
-                <Text style={{ color: '#00C853', fontWeight: 'bold' }}>After: {currency}{remainingAfter.toLocaleString(undefined)}</Text>
+                <Text style={{ color: colors.success, fontWeight: 'bold' }}>After: {currency}{remainingAfter.toLocaleString(undefined)}</Text>
             </View>
 
             <Surface style={[styles.formSection, { backgroundColor: colors.surface }]}>
@@ -56,8 +56,8 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
                 <Label icon="calendar-sync" text="Income Frequency" />
                 <View style={styles.chipWrapContainer}>
                     {incomeFrequencies.map((mode) => (
-                        <TouchableOpacity key={`inc-mode-${mode}`} onPress={() => setPaymentMode(mode)} style={[styles.chip, paymentMode === mode ? { backgroundColor: colors.primary } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
-                            <Text style={[styles.chipText, paymentMode === mode ? { color: '#FFF' } : { color: colors.text }]}>{mode}</Text>
+                        <TouchableOpacity key={`inc-mode-${mode}`} onPress={() => setPaymentMode(mode)} style={[styles.chip, paymentMode === mode ? { backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.selected } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
+                            <Text style={[styles.chipText, paymentMode === mode ? { color: colors.primary } : { color: colors.text }]}>{mode}</Text>
                         </TouchableOpacity>
                     ))}
                 </View>
@@ -72,7 +72,7 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
                 <Label icon="note-text-outline" text="Notes (Optional)" />
                 <TextInput style={[styles.simpleInput, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border, height: 60, textAlignVertical: 'top' }]} placeholder="Add notes..." placeholderTextColor={colors.textSec} value={description} onChangeText={setDescription} multiline />
 
-                <Button mode="contained" onPress={handleSave} loading={isSaving} style={[styles.saveBtn, { backgroundColor: '#00C853' }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
+                <Button mode="contained" onPress={handleSave} loading={isSaving} style={[styles.saveBtn, { backgroundColor: colors.action }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
                     {isSaving ? "Saving..." : "Add to Wallet"}
                 </Button>
             </Surface>
@@ -82,17 +82,17 @@ const IncomeForm = ({ initialData, onSaveData, colors, currency, availableBalanc
 
 const styles = StyleSheet.create({
     scrollContent: { flexGrow: 1, paddingBottom: 20 },
-    liveCalc: { flexDirection: 'row', justifyContent: 'center', marginBottom: 20 },
-    formSection: { borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 24, paddingBottom: 40, elevation: 4 },
+    liveCalc: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginBottom: 20 },
+    formSection: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 40 },
     labelRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15, marginBottom: 5 },
     label: { fontSize: 13, fontWeight: 'bold', textTransform: 'uppercase' },
-    simpleInput: { borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, borderWidth: 1, marginBottom: 5 },
+    simpleInput: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, borderWidth: 1, marginBottom: 5 },
     chipWrapContainer: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 5 },
-    chip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 24, marginBottom: 8, marginRight: 8 },
+    chip: { paddingVertical: 11, paddingHorizontal: 16, borderRadius: 16, marginBottom: 8, marginRight: 8 },
     chipText: { fontSize: 13, fontWeight: '600' },
     dateRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1 },
     dateText: { fontSize: 15, fontWeight: '500' },
-    saveBtn: { marginTop: 30, paddingVertical: 6, borderRadius: 16, elevation: 2, marginBottom: 20 },
+    saveBtn: { marginTop: 24, paddingVertical: 7, borderRadius: 18, marginBottom: 20 },
 });
 
 export default IncomeForm;

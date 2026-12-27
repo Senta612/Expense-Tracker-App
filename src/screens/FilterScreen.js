@@ -99,8 +99,8 @@ export default function FilterScreen({ navigation }) {
           const isSelected = selectedCats.includes(cat);
           return (
             <TouchableOpacity key={cat} onPress={() => toggleSelection(cat, selectedCats, setSelectedCats)}
-              style={[styles.chip, isSelected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.chipText, isSelected ? { color: '#FFF' } : { color: colors.text }]}>{cat}</Text>
+              style={[styles.chip, isSelected ? { backgroundColor: colors.selected, borderColor: colors.selected } : { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.chipText, isSelected ? { color: colors.primary } : { color: colors.text }]}>{cat}</Text>
             </TouchableOpacity>
           );
         })}
@@ -113,8 +113,8 @@ export default function FilterScreen({ navigation }) {
           const isSelected = selectedModes.includes(mode);
           return (
             <TouchableOpacity key={mode} onPress={() => toggleSelection(mode, selectedModes, setSelectedModes)}
-              style={[styles.chip, isSelected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.chipText, isSelected ? { color: '#FFF' } : { color: colors.text }]}>{mode}</Text>
+              style={[styles.chip, isSelected ? { backgroundColor: colors.selected, borderColor: colors.selected } : { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.chipText, isSelected ? { color: colors.primary } : { color: colors.text }]}>{mode}</Text>
             </TouchableOpacity>
           );
         })}

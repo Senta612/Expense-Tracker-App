@@ -150,7 +150,7 @@ const ReminderCard = ({ item, index, colors, onDeletePress, onSave, onToggle, is
                 </TouchableOpacity>
               )}
 
-              <TouchableOpacity onPress={handleSave} style={[styles.saveBtn, { backgroundColor: colors.primary, flex: 2 }]}>
+              <TouchableOpacity onPress={handleSave} style={[styles.saveBtn, { backgroundColor: colors.action, flex: 2 }]}>
                 <Text style={[styles.saveText, { fontSize: 14 }]} numberOfLines={1}>{item.saved ? "Save Changes" : "Add Reminder"}</Text>
                 <IconButton icon="check" size={16} iconColor="#FFF" style={{ margin: 0 }} />
               </TouchableOpacity>
@@ -404,7 +404,7 @@ export default function NotificationScreen({ navigation }) {
             <IconButton icon="bell-check" size={24} iconColor={colors.primary} style={{ margin: 0 }} />
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={addNew} style={[styles.roundBtn, { backgroundColor: colors.primary }]}>
+          <TouchableOpacity onPress={addNew} style={[styles.roundBtn, { backgroundColor: colors.action }]}>
             <IconButton icon="plus" size={24} iconColor="#FFF" style={{ margin: 0 }} />
           </TouchableOpacity>
         </View>
@@ -436,7 +436,7 @@ export default function NotificationScreen({ navigation }) {
             <IconButton icon="trash-can-outline" size={20} iconColor="#FFF" />
             <Text style={{ color: '#FFF', fontWeight: 'bold' }}>Deleted.</Text>
           </View>
-          <TouchableOpacity onPress={performUndo} style={{ padding: 10 }}><Text style={{ color: colors.primary, fontWeight: 'bold', fontSize: 16 }}>UNDO</Text></TouchableOpacity>
+          <TouchableOpacity onPress={performUndo} style={{ padding: 10 }}><Text style={{ color: '#B4D2FF', fontWeight: 'bold', fontSize: 16 }}>Undo</Text></TouchableOpacity>
         </Surface>
       </Animated.View>
     </SafeAreaView>
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
   headerTitle: { fontSize: 26, fontWeight: '800', marginLeft: 15 },
   roundBtn: { borderRadius: 50, padding: 4, elevation: 0 },
-  card: { borderRadius: 24, overflow: 'hidden' },
+  card: { borderRadius: 22, overflow: 'hidden' },
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16 },
   iconBox: { width: 56, height: 56, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
   cardTitle: { fontSize: 17, fontWeight: '700' },

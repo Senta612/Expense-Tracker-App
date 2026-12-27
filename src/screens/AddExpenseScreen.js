@@ -93,10 +93,10 @@ export default function AddExpenseScreen({ navigation, route }) {
             value={transactionType}
             onValueChange={handleTabTap}
             buttons={[
-              { value: 'expense', label: 'Expense', style: { backgroundColor: transactionType === 'expense' ? colors.error + '15' : 'transparent', borderColor: colors.border } },
-              { value: 'income', label: 'Income', style: { backgroundColor: transactionType === 'income' ? '#00C85315' : 'transparent', borderColor: colors.border } },
+              { value: 'expense', label: 'Expense', style: { backgroundColor: transactionType === 'expense' ? colors.selected : 'transparent', borderColor: colors.border } },
+              { value: 'income', label: 'Income', style: { backgroundColor: transactionType === 'income' ? colors.selected : 'transparent', borderColor: colors.border } },
             ]}
-            theme={{ colors: { secondaryContainer: 'transparent', onSecondaryContainer: transactionType === 'expense' ? colors.error : '#00C853', outline: colors.border } }}
+            theme={{ colors: { secondaryContainer: 'transparent', onSecondaryContainer: colors.primary, outline: colors.border } }}
           />
         </View>
 

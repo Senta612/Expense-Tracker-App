@@ -99,8 +99,8 @@ export default function SettingsScreen({ navigation }) {
 
   const SectionHeader = ({ icon, title }) => (
     <View style={styles.sectionHeaderRow}>
-      <IconButton icon={icon} size={20} iconColor={colors.textSec} style={{ margin: 0, marginRight: 5 }} />
-      <Text style={[styles.sectionTitle, { color: colors.textSec }]}>{title}</Text>
+      <IconButton icon={icon} size={20} iconColor={colors.primary} style={{ margin: 0, marginRight: 5 }} />
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
     </View>
   );
 
@@ -131,30 +131,22 @@ export default function SettingsScreen({ navigation }) {
 
         <View style={styles.content}>
 
-          <SectionHeader icon="database" title="Transaction history" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]}>
-            <Text style={{ color: colors.text }}>Files contain private transaction details in plain text. Save them somewhere private. Settings are excluded.</Text>
-            <Button disabled={busy} onPress={() => exportFile('json')}>Share JSON backup</Button>
-            <Button disabled={busy} onPress={() => exportFile('csv')}>Export CSV</Button>
-            <Button disabled={busy || expenses.length > 0} onPress={importFile}>Restore JSON backup</Button>
-            <Text style={{ color: colors.textSec }}>Restore requires an empty history and matching currency.</Text>
-          </Surface>
           <SectionHeader icon="account-circle-outline" title="Profile" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.label, { color: colors.text }]}>Your Name</Text>
             <TextInput
               value={nameInput}
               onChangeText={setNameInput}
-              style={[styles.input, { color: colors.text, borderColor: colors.border }]}
+              style={[styles.input, { color: colors.text, backgroundColor: colors.inputBg, borderColor: colors.border }]}
               placeholder="Enter name"
               placeholderTextColor={colors.textSec}
             />
-            <Button mode="contained" onPress={handleSaveName} buttonColor={colors.primary} textColor="#FFF" style={styles.saveBtn}>Save Name</Button>
+            <Button mode="contained" onPress={handleSaveName} buttonColor={colors.action} textColor="#FFF" style={styles.saveBtn}>Save Name</Button>
           </Surface>
 
           {/* Currency Section */}
           <SectionHeader icon="currency-usd" title="Currency" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.label, { color: colors.text }]}>{expenses.length ? "Currency is locked while transactions exist." : "Choose ledger currency"}</Text>
             <View style={styles.chipRow}>
               {Object.entries(symbols).map(([optionCode, symbol]) => (
@@ -164,8 +156,8 @@ export default function SettingsScreen({ navigation }) {
                   disabled={expenses.length > 0}
                   onPress={() => updateCurrency(symbol).catch(() => showAlert('Currency change failed', 'Please retry.'))}
                   showSelectedCheck={false}
-                  style={[styles.chip, { backgroundColor: currency === symbol ? colors.primary : colors.chip, borderColor: colors.border }]}
-                  textStyle={{ color: currency === symbol ? '#FFF' : colors.text, fontWeight: 'bold', fontSize: 16 }}
+                  style={[styles.chip, { backgroundColor: currency === symbol ? colors.selected : colors.inputBg, borderColor: colors.border }]}
+                  textStyle={{ color: currency === symbol ? colors.primary : colors.text, fontWeight: 'bold', fontSize: 16 }}
                 >
                   {optionCode} {symbol}
                 </Chip>
@@ -175,7 +167,7 @@ export default function SettingsScreen({ navigation }) {
 
           {/* Categories */}
           <SectionHeader icon="shape-outline" title="Categories" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.addAppRow}>
               <TextInput value={newCatInput} onChangeText={setNewCatInput} style={[styles.input, { flex: 1, marginBottom: 0, color: colors.text, borderColor: colors.border }]} placeholder="Add new (e.g. Gym)" placeholderTextColor={colors.textSec} />
               <IconButton icon="plus-circle" iconColor={colors.primary} size={30} onPress={handleAddCat} />
@@ -189,7 +181,7 @@ export default function SettingsScreen({ navigation }) {
 
           {/* Payment Modes */}
           <SectionHeader icon="credit-card-outline" title="Payment Modes" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.addAppRow}>
               <TextInput value={newModeInput} onChangeText={setNewModeInput} style={[styles.input, { flex: 1, marginBottom: 0, color: colors.text, borderColor: colors.border }]} placeholder="Add new" placeholderTextColor={colors.textSec} />
               <IconButton icon="plus-circle" iconColor={colors.primary} size={30} onPress={handleAddMode} />
@@ -203,7 +195,7 @@ export default function SettingsScreen({ navigation }) {
 
           {/* UPI Apps */}
           <SectionHeader icon="cellphone-check" title="UPI Options" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.addAppRow}>
               <TextInput value={newAppInput} onChangeText={setNewAppInput} style={[styles.input, { flex: 1, marginBottom: 0, color: colors.text, borderColor: colors.border }]} placeholder="Add new" placeholderTextColor={colors.textSec} />
               <IconButton icon="plus-circle" iconColor={colors.primary} size={30} onPress={handleAddApp} />
@@ -217,13 +209,13 @@ export default function SettingsScreen({ navigation }) {
 
           {/* Budgeting */}
           <SectionHeader icon="chart-pie" title="Budget" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.label, { color: colors.text }]}>Set Budget Amount</Text>
             <TextInput
               value={budgetInput}
               onChangeText={setBudgetInput}
               keyboardType="numeric"
-              style={[styles.input, { color: colors.text, borderColor: colors.border }]}
+              style={[styles.input, { color: colors.text, backgroundColor: colors.inputBg, borderColor: colors.border }]}
               placeholder="0"
               placeholderTextColor={colors.textSec}
             />
@@ -243,7 +235,7 @@ export default function SettingsScreen({ navigation }) {
             </View>
 
             <View style={{ marginTop: 12 }}>
-              <Button mode="contained" onPress={handleSaveBudget} buttonColor={colors.primary} textColor="#FFF" style={styles.saveBtn}>Save Budget</Button>
+              <Button mode="contained" onPress={handleSaveBudget} buttonColor={colors.action} textColor="#FFF" style={styles.saveBtn}>Save Budget</Button>
             </View>
 
             {/* Summary */}
@@ -262,10 +254,18 @@ export default function SettingsScreen({ navigation }) {
 
           {/* Data Management */}
           <SectionHeader icon="database-outline" title="Data" />
-          <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Button mode="outlined" onPress={handleReset} textColor={colors.error} style={{ borderColor: colors.error }}>Clear transaction history</Button>
           </Surface>
 
+          <SectionHeader icon="database" title="Transaction history" />
+          <Surface elevation={0} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={{ color: colors.text }}>Files contain private transaction details in plain text. Save them somewhere private. Settings are excluded.</Text>
+            <Button disabled={busy} onPress={() => exportFile('json')}>Share JSON backup</Button>
+            <Button disabled={busy} onPress={() => exportFile('csv')}>Export CSV</Button>
+            <Button disabled={busy || expenses.length > 0} onPress={importFile}>Restore JSON backup</Button>
+            <Text style={{ color: colors.textSec }}>Restore requires an empty history and matching currency.</Text>
+          </Surface>
           <View style={styles.footer}>
             <Text style={[styles.version, { color: colors.textSec }]}>Expense Tracker v2.0</Text>
           </View>
@@ -279,14 +279,14 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingTop: 10, marginBottom: 10 },
-  headerTitle: { fontSize: 20, fontWeight: 'bold' },
-  content: { paddingHorizontal: 24 },
+  headerTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
+  content: { paddingHorizontal: 18 },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15, marginBottom: 5 },
-  sectionTitle: { fontSize: 14, fontWeight: 'bold', textTransform: 'uppercase' },
-  card: { borderRadius: 16, padding: 20, marginBottom: 10 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', letterSpacing: -0.2 },
+  card: { borderRadius: 22, padding: 18, marginBottom: 8, borderWidth: 1, gap: 4 },
   label: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
-  input: { fontSize: 16, borderBottomWidth: 1, paddingVertical: 8, marginBottom: 15 },
-  saveBtn: { borderRadius: 12 },
+  input: { fontSize: 16, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12 },
+  saveBtn: { borderRadius: 16, paddingVertical: 3 },
   addAppRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 15 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderColor: 'transparent' },

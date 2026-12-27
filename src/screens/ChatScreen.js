@@ -130,7 +130,7 @@ const RebalanceBubble = ({ item, colors, currency, onConfirm }) => (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <TouchableOpacity
         onPress={() => onConfirm(item.from, item.to, item.amount)}
-        style={[styles.rebalanceBtn, { backgroundColor: colors.primary }]}
+        style={[styles.rebalanceBtn, { backgroundColor: colors.action }]}
       >
         <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 13 }}>
           ✓ Move {currency}{item.amount}
@@ -627,17 +627,17 @@ export default function ChatScreen({ navigation }) {
           <Avatar.Icon
             size={32} icon={isRebalance ? 'scale-balance' : 'robot'}
             color="#FFF"
-            style={[styles.botAvatar, { backgroundColor: colors.primary }]}
+            style={[styles.botAvatar, { backgroundColor: colors.action }]}
           />
         )}
         {isBot && isChart && (
-          <Avatar.Icon size={32} icon="chart-pie" color="#FFF" style={[styles.botAvatar, { backgroundColor: colors.primary }]} />
+          <Avatar.Icon size={32} icon="chart-pie" color="#FFF" style={[styles.botAvatar, { backgroundColor: colors.action }]} />
         )}
 
         <Surface
           style={[
             styles.bubble,
-            { backgroundColor: isBot ? colors.surface : colors.primary },
+            { backgroundColor: isBot ? colors.surface : colors.action },
             isBot ? { borderBottomLeftRadius: 4 } : { borderBottomRightRadius: 4 },
             (isChart || isRebalance) && styles.wideBubble,
           ]}
@@ -726,7 +726,7 @@ export default function ChatScreen({ navigation }) {
                 {suggestions.map((chip, index) => (
                   <TouchableOpacity
                     key={index}
-                    style={[styles.chip, { backgroundColor: colors.primary + '15', borderColor: colors.primary + '30' }]}
+                    style={[styles.chip, { backgroundColor: colors.selected, borderColor: colors.selected }]}
                     onPress={() => sendMessage(chip.cmd)}
                   >
                     <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '600' }}>{chip.label}</Text>
@@ -748,7 +748,7 @@ export default function ChatScreen({ navigation }) {
                 returnKeyType="send"
               />
               <TouchableOpacity onPress={() => sendMessage()} disabled={!input.trim()}>
-                <View style={[styles.sendButton, { backgroundColor: input.trim() ? colors.primary : colors.border }]}>
+                <View style={[styles.sendButton, { backgroundColor: input.trim() ? colors.action : colors.border }]}>
                   <IconButton icon="send" size={18} iconColor={input.trim() ? '#FFFFFF' : colors.textSec} style={{ margin: 0 }} />
                 </View>
               </TouchableOpacity>

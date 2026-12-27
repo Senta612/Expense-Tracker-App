@@ -53,7 +53,7 @@ export default function UpdateModal() {
             <Button 
                 mode="contained" 
                 onPress={handleUpdate} 
-                buttonColor={colors.primary} 
+                buttonColor={colors.action}
                 textColor="#FFF"
                 contentStyle={{ paddingHorizontal: 10 }}
             >

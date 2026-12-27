@@ -125,8 +125,8 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
                 <Label icon="shape-outline" text="Category" />
                 <View style={styles.chipWrapContainer}>
                     {categories.map((cat) => (
-                        <TouchableOpacity key={`exp-cat-${cat}`} onPress={() => setCategory(cat)} style={[styles.chip, category === cat ? { backgroundColor: colors.primary } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
-                            <Text style={[styles.chipText, category === cat ? { color: '#FFF' } : { color: colors.text }]}>{cat}</Text>
+                        <TouchableOpacity key={`exp-cat-${cat}`} onPress={() => setCategory(cat)} style={[styles.chip, category === cat ? { backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.selected } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
+                            <Text style={[styles.chipText, category === cat ? { color: colors.primary } : { color: colors.text }]}>{cat}</Text>
                         </TouchableOpacity>
                     ))}
                 </View>
@@ -134,8 +134,8 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
                 <Label icon="credit-card-outline" text="Payment Method" />
                 <View style={styles.chipWrapContainer}>
                     {paymentModes.map((mode) => (
-                        <TouchableOpacity key={`exp-mode-${mode}`} onPress={() => { setPaymentMode(mode); setPaymentApp(null); }} style={[styles.chip, paymentMode === mode ? { backgroundColor: colors.primary } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
-                            <Text style={[styles.chipText, paymentMode === mode ? { color: '#FFF' } : { color: colors.text }]}>{mode}</Text>
+                        <TouchableOpacity key={`exp-mode-${mode}`} onPress={() => { setPaymentMode(mode); setPaymentApp(null); }} style={[styles.chip, paymentMode === mode ? { backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.selected } : { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}>
+                            <Text style={[styles.chipText, paymentMode === mode ? { color: colors.primary } : { color: colors.text }]}>{mode}</Text>
                         </TouchableOpacity>
                     ))}
                 </View>
@@ -191,7 +191,7 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
                 <Label icon="note-text-outline" text="Description (Optional)" />
                 <TextInput style={[styles.simpleInput, { backgroundColor: colors.inputBg, color: colors.text, borderColor: colors.border, height: 60, textAlignVertical: 'top' }]} placeholder="Add notes..." placeholderTextColor={colors.textSec} value={description} onChangeText={setDescription} multiline />
 
-                <Button mode="contained" onPress={handleSave} loading={isSaving} style={[styles.saveBtn, { backgroundColor: colors.error }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
+                <Button mode="contained" onPress={handleSave} loading={isSaving} style={[styles.saveBtn, { backgroundColor: colors.action }]} textColor="#FFF" labelStyle={{ fontSize: 16, fontWeight: 'bold' }}>
                     {isSaving ? "Saving..." : "Save Expense"}
                 </Button>
             </Surface>
@@ -201,20 +201,20 @@ const ExpenseForm = ({ initialData, onSaveData, colors, currency, categories, pa
 
 const styles = StyleSheet.create({
     scrollContent: { flexGrow: 1, paddingBottom: 20 },
-    liveCalc: { flexDirection: 'row', justifyContent: 'center', marginBottom: 20 },
-    formSection: { borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 24, paddingBottom: 40, elevation: 4 },
+    liveCalc: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginBottom: 20 },
+    formSection: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 40 },
     labelRow: { flexDirection: 'row', alignItems: 'center', marginTop: 15, marginBottom: 5 },
     label: { fontSize: 13, fontWeight: 'bold', textTransform: 'uppercase' },
-    simpleInput: { borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, borderWidth: 1, marginBottom: 5 },
+    simpleInput: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, borderWidth: 1, marginBottom: 5 },
     chipWrapContainer: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 5 },
-    chip: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 24, marginBottom: 8, marginRight: 8 },
+    chip: { paddingVertical: 11, paddingHorizontal: 16, borderRadius: 16, marginBottom: 8, marginRight: 8 },
     chipText: { fontSize: 13, fontWeight: '600' },
     subOptionContainer: { marginTop: 5, marginBottom: 5 },
     miniChip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, marginRight: 8, marginBottom: 8 },
     miniChipText: { fontSize: 12 },
     dateRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1 },
     dateText: { fontSize: 15, fontWeight: '500' },
-    saveBtn: { marginTop: 30, paddingVertical: 6, borderRadius: 16, elevation: 2, marginBottom: 20 },
+    saveBtn: { marginTop: 24, paddingVertical: 7, borderRadius: 18, marginBottom: 20 },
 });
 
 export default ExpenseForm;

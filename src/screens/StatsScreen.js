@@ -292,10 +292,10 @@ export default function StatsScreen({ navigation }) {
             }}
             style={[
               styles.filterPill,
-              timeFilter === f && !selectedDate ? { backgroundColor: colors.primary } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }
+              timeFilter === f && !selectedDate ? { backgroundColor: colors.selected } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }
             ]}
           >
-            <Text style={{ color: timeFilter === f && !selectedDate ? '#FFF' : colors.textSec, fontWeight: timeFilter === f && !selectedDate ? 'bold' : '500' }}>{f}</Text>
+            <Text style={{ color: timeFilter === f && !selectedDate ? colors.primary : colors.textSec, fontWeight: timeFilter === f && !selectedDate ? 'bold' : '500' }}>{f}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -354,7 +354,7 @@ export default function StatsScreen({ navigation }) {
             </Text>
           </View>
 
-          <Surface style={[styles.cashflowCard, { backgroundColor: colors.surface }]}>
+          <Surface style={[styles.cashflowCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.cardLabel, { color: colors.textSec }]}>Cashflow ({selectedDate ? 'Daily' : timeFilter})</Text>
 
             <View style={styles.netSavingsRow}>
@@ -364,7 +364,7 @@ export default function StatsScreen({ navigation }) {
               <Text style={[styles.netSavingsLabel, { color: colors.textSec }]}>Net Saved</Text>
             </View>
 
-            <View style={styles.cashflowBarContainer}>
+            <View style={ [styles.cashflowBarContainer, { backgroundColor: colors.border }]}>
               <View style={[styles.cashflowIncomeSegment, { width: `${incomePercent}%`, backgroundColor: colors.success }]} />
               <View style={[styles.cashflowExpenseSegment, { width: `${expensePercent}%`, backgroundColor: colors.error }]} />
             </View>
@@ -417,16 +417,16 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 15, paddingVertical: 10 },
   iconBtn: { padding: 5, borderRadius: 20 },
-  headerTitle: { fontSize: 22, fontWeight: '800' },
+  headerTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
   filterRow: { flexDirection: 'row', justifyContent: 'center', marginVertical: 10, gap: 10 },
   filterPill: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20 },
   scrollContent: { paddingHorizontal: 20, paddingBottom: 40 },
-  cashflowCard: { borderRadius: 24, padding: 20, elevation: 2, marginTop: 10, marginBottom: 30 },
+  cashflowCard: { borderRadius: 24, padding: 20, borderWidth: 1, marginTop: 10, marginBottom: 30 },
   cardLabel: { fontSize: 13, fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 15 },
   netSavingsRow: { alignItems: 'center', marginBottom: 25 },
   netSavingsAmount: { fontSize: 36, fontWeight: '900' },
   netSavingsLabel: { fontSize: 14, marginTop: 4 },
-  cashflowBarContainer: { height: 12, borderRadius: 6, flexDirection: 'row', overflow: 'hidden', marginBottom: 15, backgroundColor: '#f0f0f0' },
+  cashflowBarContainer: { height: 12, borderRadius: 6, flexDirection: 'row', overflow: 'hidden', marginBottom: 15 },
   cashflowIncomeSegment: { height: '100%', borderTopLeftRadius: 6, borderBottomLeftRadius: 6 },
   cashflowExpenseSegment: { height: '100%', borderTopRightRadius: 6, borderBottomRightRadius: 6 },
   cashflowDetails: { flexDirection: 'row', justifyContent: 'space-between' },
