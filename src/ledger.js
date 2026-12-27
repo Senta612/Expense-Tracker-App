@@ -1,7 +1,14 @@
-export const symbols = { INR: '?', USD: '$', GBP: '?', EUR: '?', JPY: '?', CAD: 'CA$', AUD: 'A$' };
+export const symbols = { INR: '\u20B9', USD: '$', GBP: '\u00A3', EUR: '\u20AC', JPY: '\u00A5', CAD: 'CA$', AUD: 'A$' };
 
 export function currencyCode(symbol) {
   return Object.keys(symbols).find(code => symbols[code] === symbol);
+}
+
+export function resolveCurrency(storedSymbol, rows) {
+  if (storedSymbol && storedSymbol !== '?') return storedSymbol;
+  // Older ledgers used INR by default. Prefer an explicit transaction code.
+  const code = rows.find(row => row.currencyCode)?.currencyCode ?? 'INR';
+  return symbols[code];
 }
 
 export function splitMoney(amount, days, code) {

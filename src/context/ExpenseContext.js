@@ -1,4 +1,4 @@
-import { createQueue, currencyCode, validateRows, splitMoney } from '../ledger';
+import { createQueue, currencyCode, resolveCurrency, validateRows, splitMoney } from '../ledger';
 import { Button, View, Text } from 'react-native';
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { useColorScheme } from 'react-native';
@@ -82,9 +82,10 @@ export const ExpenseProvider = ({ children }) => {
       if (storedName) setUsername(storedName);
 
       const storedCurrency = await AsyncStorage.getItem('currency');
-      const symbol = storedCurrency || '?';
+      const savedRows = JSON.parse(storedExpenses ?? '[]');
+      const symbol = resolveCurrency(storedCurrency, savedRows);
       setCurrency(symbol);
-      const rows = JSON.parse(storedExpenses ?? '[]').map(row => ({
+      const rows = savedRows.map(row => ({
         ...row, id: String(row.id ?? ''), amount: Number(row.amount),
         type: row.type || 'expense', currencyCode: row.currencyCode ?? currencyCode(symbol)
       }));

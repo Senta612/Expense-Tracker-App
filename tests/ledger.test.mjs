@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createQueue, splitMoney, parseBackup, csv } from '../src/ledger.js';
+import { symbols, currencyCode, resolveCurrency, createQueue, splitMoney, parseBackup, csv } from '../src/ledger.js';
 
 test('failed write leaves the ledger intact and permits retry', async () => {
   const enqueue = createQueue();
@@ -33,4 +33,13 @@ test('restore rejects duplicate ids, wrong currencies and invalid amounts', () =
   assert.throws(() => parseBackup(backup([row]), 'USD'));
   assert.throws(() => parseBackup(backup([{ ...row, amount: -1 }]), 'CAD'));
   assert.ok(csv([row]).includes("'=1+1"));
+});
+
+test('currency options round-trip and recover damaged symbols', () => {
+  for (const [code, symbol] of Object.entries(symbols)) {
+    assert.notEqual(symbol, '?');
+    assert.equal(currencyCode(symbol), code);
+    assert.equal(resolveCurrency('?', [{ currencyCode: code }]), symbol);
+  }
+  assert.equal(resolveCurrency('?', []), '\u20B9');
 });

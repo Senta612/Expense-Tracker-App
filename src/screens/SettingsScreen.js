@@ -157,9 +157,9 @@ export default function SettingsScreen({ navigation }) {
           <Surface style={[styles.card, { backgroundColor: colors.surface }]} elevation={1}>
             <Text style={[styles.label, { color: colors.text }]}>{expenses.length ? "Currency is locked while transactions exist." : "Choose ledger currency"}</Text>
             <View style={styles.chipRow}>
-              {Object.values(symbols).map(symbol => (
+              {Object.entries(symbols).map(([optionCode, symbol]) => (
                 <Chip
-                  key={symbol}
+                  key={optionCode}
                   selected={currency === symbol}
                   disabled={expenses.length > 0}
                   onPress={() => updateCurrency(symbol).catch(() => showAlert('Currency change failed', 'Please retry.'))}
@@ -167,7 +167,7 @@ export default function SettingsScreen({ navigation }) {
                   style={[styles.chip, { backgroundColor: currency === symbol ? colors.primary : colors.chip, borderColor: colors.border }]}
                   textStyle={{ color: currency === symbol ? '#FFF' : colors.text, fontWeight: 'bold', fontSize: 16 }}
                 >
-                  {currencyCode(symbol)} {symbol}
+                  {optionCode} {symbol}
                 </Chip>
               ))}
             </View>
