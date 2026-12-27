@@ -395,7 +395,7 @@ export default function HomeScreen({ navigation }) {
   const animateLayout = () => { LayoutAnimation.configureNext({ duration: 300, create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity }, update: { type: LayoutAnimation.Types.easeInEaseOut }, delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity } }); };
 
   const confirmDelete = item => {
-    showAlert('Delete transaction"', 'Remove "' + item.name + '? from your history?', () => performDelete(item), {
+    showAlert('Delete transaction?', 'Remove "' + item.name + '" from your history?', () => performDelete(item), {
       label: 'Delete', destructive: true,
     });
   };

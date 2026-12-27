@@ -10,7 +10,8 @@ export default function CustomAlert() {
   if (!visible) return null;
 
   const destructive = buttons.some(button => button.style === 'destructive');
-  const stacked = buttons.length > 2 || width < 360 || fontScale > 1.2;
+  const stacked = buttons.length > 2 || width < 360 || fontScale > 1.2 ||
+    buttons.some(button => button.text.length > 10);
   const icon = destructive ? 'trash-can-outline' : buttons.length > 1
     ? 'help-circle-outline' : 'information-outline';
 
