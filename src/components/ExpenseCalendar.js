@@ -37,13 +37,13 @@ const ExpenseCalendar = ({ expenses, selectedDate, onSelectDate, colors }) => {
       >
         <Text style={[
           styles.dayText,
-          { color: isSelected ? '#FFF' : (isDisabled ? colors.textSec : colors.text) },
+          { color: isSelected ? colors.surface : (isDisabled ? colors.textSec : colors.text) },
           isToday && !isSelected && { color: colors.primary, fontWeight: '900' }
         ]}>
           {date.day}
         </Text>
         {totalSpent > 0 && (
-          <View style={[styles.badge, { backgroundColor: colors.error }, isSelected && { borderColor: '#FFF', borderWidth: 1 }]}>
+          <View style={[styles.badge, { backgroundColor: colors.error }, isSelected && { borderColor: colors.surface, borderWidth: 1 }]}>
             <Text style={styles.badgeText}>{formatBadgeAmount(totalSpent)}</Text>
           </View>
         )}
@@ -53,11 +53,24 @@ const ExpenseCalendar = ({ expenses, selectedDate, onSelectDate, colors }) => {
 
   return (
     <View style={[styles.calendarWrapper, { backgroundColor: colors.surface }]}>
-      <CalendarProvider date={selectedDate} onDateChanged={onSelectDate}>
+      {/* The calendar library caches its styles when mounted. */}
+      <CalendarProvider
+        key={colors.surface}
+        date={selectedDate}
+        onDateChanged={onSelectDate}
+        style={{ backgroundColor: colors.surface }}
+      >
         <ExpandableCalendar
           firstDay={1} 
           theme={{
+            backgroundColor: colors.surface,
             calendarBackground: colors.surface,
+            dayTextColor: colors.text,
+            textDisabledColor: colors.textSec,
+            todayTextColor: colors.primary,
+            selectedDayBackgroundColor: colors.primary,
+            selectedDayTextColor: colors.surface,
+            expandableKnobColor: colors.border,
             textSectionTitleColor: colors.textSec,
             monthTextColor: colors.text,
             textMonthFontWeight: '800',
@@ -83,7 +96,7 @@ const styles = StyleSheet.create({
   dayContainer: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 12, position: 'relative' },
   dayText: { fontSize: 16, fontWeight: '600' },
   badge: { position: 'absolute', top: -4, right: -8, borderRadius: 10, paddingHorizontal: 4, paddingVertical: 2, minWidth: 20, alignItems: 'center', justifyContent: 'center', zIndex: 10 },
-  badgeText: { color: '#FFF', fontSize: 9, fontWeight: 'bold' },
+  badgeText: { color: '#121212', fontSize: 9, fontWeight: 'bold' },
   knob: { width: 40, height: 4, borderRadius: 2, marginTop: 8 }
 });
 
