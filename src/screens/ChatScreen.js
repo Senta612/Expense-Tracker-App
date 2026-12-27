@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   View, StyleSheet, FlatList, TextInput, TouchableOpacity,
   KeyboardAvoidingView, Platform, Dimensions, ScrollView,
-  ActivityIndicator, Animated, ToastAndroid, Alert,
+  ActivityIndicator, Animated, ToastAndroid,
   TouchableWithoutFeedback, Keyboard
 } from 'react-native';
 import { Text, Surface, IconButton, Avatar } from 'react-native-paper';
@@ -148,7 +148,7 @@ const RebalanceBubble = ({ item, colors, currency, onConfirm }) => (
 // ─────────────────────────────────────────────
 export default function ChatScreen({ navigation }) {
   const {
-    colors, addExpense, editExpense, deleteExpense, addMultipleExpenses,
+    showAlert, colors, addExpense, editExpense, deleteExpense, addMultipleExpenses,
     categories, paymentModes, upiApps, currency,
     getFilteredExpenses, expenses,
     categoryBudgets, updateCategoryBudget,   // add these to your Context
@@ -470,7 +470,7 @@ export default function ChatScreen({ navigation }) {
 
     // Confirm before bulk deleting 3+ entries
     if (targets.length >= 3) {
-      Alert.alert(
+      showAlert(
         'Confirm Delete',
         `Delete ${targets.length} transactions totaling ${currency}${total}?`,
         [
@@ -481,7 +481,7 @@ export default function ChatScreen({ navigation }) {
               try {
                 await deleteExpense(targets.map(e => e.id));
               } catch {
-                Alert.alert('Delete failed', 'Please retry.');
+                showAlert('Delete failed', 'Please retry.');
                 return;
               }
               setLastDeletedBatch(targets);

@@ -70,7 +70,7 @@ export default function SettingsScreen({ navigation }) {
         } catch {
           showAlert('Restore failed', 'Check available storage and ensure the ledger is empty.');
         }
-      });
+      }, { label: 'Restore' });
     } catch {
       showAlert('Cannot open backup', 'Choose a valid JSON backup under 5 MB matching ' + code + '.');
     } finally {
@@ -88,7 +88,7 @@ export default function SettingsScreen({ navigation }) {
   const handleReset = () => {
     showAlert("Clear transaction history?", "This will permanently delete all transactions. This cannot be undone.", () => {
       clearAllData().catch(() => showAlert('Could not clear history', 'Please retry.'));
-    });
+    }, { label: 'Clear history', destructive: true });
   };
 
   const handleSaveBudget = async () => {

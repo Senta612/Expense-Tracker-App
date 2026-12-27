@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, LayoutAnimation, Animated, Keyboard, Vibration, Linking, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, LayoutAnimation, Animated, Keyboard, Vibration, Linking } from 'react-native';
 import { Text, Switch, IconButton, Button, TextInput, Surface, Avatar } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Notifications from '../localNotifications';
@@ -163,57 +163,11 @@ const ReminderCard = ({ item, index, colors, onDeletePress, onSave, onToggle, is
 };
 
 // --- 2. ANIMATED ALERT ---
-const CustomAlert = ({ visible, onClose, onConfirm, colors }) => {
-  const scaleAnim = useRef(new Animated.Value(0)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (visible) {
-      Animated.parallel([
-        Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
-        Animated.spring(scaleAnim, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true })
-      ]).start();
-    } else {
-      scaleAnim.setValue(0);
-      fadeAnim.setValue(0);
-    }
-  }, [visible]);
-
-  const animateClose = (callback) => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 0, duration: 200, useNativeDriver: true }),
-      Animated.timing(scaleAnim, { toValue: 0.8, duration: 200, useNativeDriver: true })
-    ]).start(() => callback());
-  };
-
-  if (!visible) return null;
-
-  return (
-    <Modal transparent visible={visible} onRequestClose={() => animateClose(onClose)}>
-      <View style={styles.modalOverlay}>
-        <Animated.View style={[styles.alertBox, { backgroundColor: colors.surface, opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-          <View style={[styles.alertIconCircle, { backgroundColor: '#FEE2E2' }]}>
-            <IconButton icon="trash-can" size={32} iconColor={colors.error} style={{ margin: 0 }} />
-          </View>
-          <Text style={[styles.alertTitle, { color: colors.text }]}>Delete Reminder?</Text>
-          <Text style={[styles.alertDesc, { color: colors.textSec }]}>This will remove it permanently.</Text>
-
-          <View style={styles.alertBtnRow}>
-            <Button mode="text" onPress={() => animateClose(onClose)} textColor={colors.textSec} style={{ flex: 1 }}>Cancel</Button>
-            <Button mode="contained" onPress={() => animateClose(onConfirm)} buttonColor={colors.error} style={{ flex: 1, borderRadius: 12 }}>Delete</Button>
-          </View>
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-};
 
 export default function NotificationScreen({ navigation }) {
-  const { colors } = useExpenses();
+  const { colors, showAlert } = useExpenses();
   const [reminders, setReminders] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
-  const [alertVisible, setAlertVisible] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [undoData, setUndoData] = useState(null);
   const undoAnim = useRef(new Animated.Value(150)).current;
@@ -228,7 +182,7 @@ export default function NotificationScreen({ navigation }) {
     if (status !== 'granted') {
       const { status: newStatus } = await Notifications.requestPermissionsAsync();
       if (newStatus !== 'granted') {
-        Alert.alert(
+        showAlert(
           "Permission Required",
           "Notifications are disabled. Enable them in settings to get reminders.",
           [{ text: "Cancel", style: "cancel" }, { text: "Open Settings", onPress: () => Linking.openSettings() }]
@@ -331,7 +285,7 @@ export default function NotificationScreen({ navigation }) {
       },
       trigger: { seconds: 2 },
     });
-    Alert.alert("Test Triggered", "Close the app right now! The notification will fire in 2 seconds.");
+    showAlert("Test Triggered", "Close the app right now! The notification will fire in 2 seconds.");
   };
 
   const handleCancelNew = (id) => {
@@ -339,10 +293,15 @@ export default function NotificationScreen({ navigation }) {
     setReminders(prev => prev.filter(item => item.id !== id));
   };
 
-  const requestDelete = (id) => { setItemToDelete(id); setAlertVisible(true); };
+  const requestDelete = id => {
+    const reminder = reminders.find(item => item.id === id);
+    if (!reminder) return;
+    showAlert('Delete reminder?', 'Remove "' + (reminder.title || 'New reminder') + '"?', () => confirmDelete(id), {
+      label: 'Delete', destructive: true,
+    });
+  };
 
-  const confirmDelete = () => {
-    setAlertVisible(false);
+  const confirmDelete = itemToDelete => {
     if (!itemToDelete) return;
 
     setDeletingId(itemToDelete);
@@ -356,7 +315,6 @@ export default function NotificationScreen({ navigation }) {
       saveToStorage(updated);
       Notifications.cancelScheduledNotificationAsync(itemToDelete);
       setDeletingId(null);
-      setItemToDelete(null);
       showUndo();
     }, 300);
   };
@@ -428,7 +386,6 @@ export default function NotificationScreen({ navigation }) {
         {reminders.length === 0 && <Text style={{ textAlign: 'center', color: colors.textSec, marginTop: 50 }}>Tap + to add a reminder.</Text>}
       </ScrollView>
 
-      <CustomAlert visible={alertVisible} onClose={() => setAlertVisible(false)} onConfirm={confirmDelete} colors={colors} />
 
       <Animated.View style={[styles.undoContainer, { transform: [{ translateY: undoAnim }] }]}>
         <Surface style={[styles.undoBar, { backgroundColor: '#333' }]} elevation={4}>
@@ -462,11 +419,6 @@ const styles = StyleSheet.create({
   deleteBtn: { width: 56, height: 56, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
   saveBtn: { flex: 2, height: 56, borderRadius: 18, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   saveText: { color: '#FFF', fontWeight: 'bold', marginRight: 5 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 40 },
-  alertBox: { width: '100%', borderRadius: 28, padding: 24, alignItems: 'center' },
-  alertIconCircle: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 16 },
-  alertTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 6 },
-  alertDesc: { fontSize: 14, textAlign: 'center', marginBottom: 24, opacity: 0.7 },
   alertBtnRow: { flexDirection: 'row', width: '100%', gap: 10 },
   undoContainer: { position: 'absolute', bottom: 30, left: 20, right: 20, alignItems: 'center' },
   undoBar: { width: '100%', borderRadius: 16, padding: 5, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingRight: 20 },

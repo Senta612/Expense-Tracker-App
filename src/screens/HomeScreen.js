@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Alert, View, FlatList, StyleSheet, TouchableOpacity, StatusBar, TextInput, LayoutAnimation, Platform, Animated, Modal, Dimensions, useWindowDimensions, Easing } from 'react-native';
+import { View, FlatList, StyleSheet, TouchableOpacity, StatusBar, TextInput, LayoutAnimation, Platform, Animated, Modal, Dimensions, useWindowDimensions, Easing } from 'react-native';
 import { Text, FAB, IconButton, Surface, Portal, Button, Avatar, SegmentedButtons } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpenses } from '../context/ExpenseContext';
@@ -289,26 +289,6 @@ const BottomSheet = ({ visible, onClose, children, title, colors }) => {
 };
 
 // --- 5. ALERT MODAL ---
-const AlertModal = ({ visible, onClose, children, colors }) => {
-  const scaleAnim = useRef(new Animated.Value(0)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  if (!visible) return null;
-
-  Animated.parallel([
-    Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
-    Animated.spring(scaleAnim, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true })
-  ]).start();
-
-  return (
-    <Modal transparent visible={visible} onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' }]}>
-        <Animated.View style={[styles.alertBox, { backgroundColor: colors.surface, opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-          {children}
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-};
 
 // --- 6. ONBOARDING TUTORIAL MODAL ---
 const OnboardingTutorial = ({ visible, onComplete, colors }) => {
@@ -368,7 +348,7 @@ export default function HomeScreen({ navigation }) {
   const { height: windowHeight } = useWindowDimensions();
   const compact = windowHeight < 740;
   const {
-    deleteExpense, addExpense, username, currency, budget, budgetPeriod,
+    showAlert, deleteExpense, addExpense, username, currency, budget, budgetPeriod,
     updateBudgetConfig, getBalanceData, colors, isDark,
     isFirstLaunch, completeTutorial 
   } = useExpenses();
@@ -392,8 +372,6 @@ export default function HomeScreen({ navigation }) {
 
   // App States
   const [expandedId, setExpandedId] = useState(null);
-  const [deleteVisible, setDeleteVisible] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState(null);
   const [undoData, setUndoData] = useState(null);
   const undoAnim = useRef(new Animated.Value(150)).current;
 
@@ -416,18 +394,20 @@ export default function HomeScreen({ navigation }) {
   const onViewableItemsChanged = useRef(({ viewableItems }) => { if (viewableItems.length > 0) setActiveFilterIndex(viewableItems[0].index); }).current;
   const animateLayout = () => { LayoutAnimation.configureNext({ duration: 300, create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity }, update: { type: LayoutAnimation.Types.easeInEaseOut }, delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity } }); };
 
-  const confirmDelete = (item) => { setItemToDelete(item); setDeleteVisible(true); };
-  const performDelete = async () => {
-    if (!itemToDelete) return;
-    setDeleteVisible(false);
+  const confirmDelete = item => {
+    showAlert('Delete transaction"', 'Remove "' + item.name + '? from your history?', () => performDelete(item), {
+      label: 'Delete', destructive: true,
+    });
+  };
+
+  const performDelete = async itemToDelete => {
     try {
       await deleteExpense(itemToDelete.id);
       setUndoData(itemToDelete);
-      setItemToDelete(null);
       setExpandedId(null);
       showUndo();
     } catch {
-      Alert.alert('Delete failed', 'Please retry.');
+      showAlert('Delete failed', 'Please retry.');
     }
   };
   const showUndo = () => { Animated.spring(undoAnim, { toValue: 0, useNativeDriver: true }).start(); setTimeout(() => hideUndo(), 4000); };
@@ -438,7 +418,7 @@ export default function HomeScreen({ navigation }) {
       await addExpense(undoData);
       hideUndo();
     } catch {
-      Alert.alert('Undo failed', 'Please retry.');
+      showAlert('Undo failed', 'Please retry.');
     }
   };
 
@@ -591,17 +571,7 @@ export default function HomeScreen({ navigation }) {
         <Button mode="contained" onPress={handleSaveBudget} buttonColor={colors.action} textColor="#FFF" contentStyle={{ height: 50 }}>Save budget</Button>
       </BottomSheet>
 
-      <AlertModal visible={deleteVisible} onClose={() => setDeleteVisible(false)} colors={colors}>
-        <View style={[styles.alertIconCircle, { backgroundColor: '#FEE2E2' }]}>
-          <IconButton icon="trash-can" size={32} iconColor={colors.error} style={{ margin: 0 }} />
-        </View>
-        <Text style={[styles.alertTitle, { color: colors.text }]}>Delete Transaction?</Text>
-        <Text style={[styles.alertDesc, { color: colors.textSec }]}>Remove <Text style={{ fontWeight: 'bold' }}>{itemToDelete?.name}</Text> permanently?</Text>
-        <View style={styles.alertBtnRow}>
-          <Button mode="text" onPress={() => setDeleteVisible(false)} textColor={colors.textSec} style={{ flex: 1 }}>Cancel</Button>
-          <Button mode="contained" onPress={performDelete} buttonColor={colors.error} style={{ flex: 1, borderRadius: 12 }}>Delete</Button>
-        </View>
-      </AlertModal>
+
 
       <OnboardingTutorial visible={isFirstLaunch} onComplete={completeTutorial} colors={colors} />
 
@@ -654,7 +624,6 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', alignItems: 'center' },
 
   modalOverlay: { flex: 1 },
-  alertBox: { width: '80%', alignSelf: 'center', borderRadius: 28, padding: 24, alignItems: 'center', elevation: 10 },
 
   bottomSheet: { width: '100%', borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 24, paddingBottom: 40, elevation: 20 },
   sheetHandle: { width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.2)', alignSelf: 'center', marginBottom: 15 },
@@ -672,9 +641,6 @@ const styles = StyleSheet.create({
   sortRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 8, marginBottom: 2 },
   sortText: { fontSize: 14, fontWeight: '600' },
 
-  alertIconCircle: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 16 },
-  alertTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 6 },
-  alertDesc: { fontSize: 14, textAlign: 'center', marginBottom: 24, opacity: 0.7 },
   alertBtnRow: { flexDirection: 'row', width: '100%', gap: 10 },
 
   undoContainer: { position: 'absolute', bottom: 30, left: 20, right: 20, alignItems: 'center' },

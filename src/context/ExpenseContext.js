@@ -62,7 +62,7 @@ export const ExpenseProvider = ({ children }) => {
   const [isFirstLaunch, setIsFirstLaunch] = useState(false);
 
   // --- 3. UI STATE ---
-  const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', msg: '', onConfirm: null });
+  const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', msg: '', buttons: [] });
   const [updateAvailable, setUpdateAvailable] = useState(null);
 
   // --- 4. LISTS STATE ---
@@ -280,8 +280,13 @@ export const ExpenseProvider = ({ children }) => {
   const addUpiApp = async (a) => { if (!upiApps.includes(a)) { const u = [...upiApps, a]; setUpiApps(u); await AsyncStorage.setItem('upiApps', JSON.stringify(u)); } };
   const removeUpiApp = async (a) => { const u = upiApps.filter(x => x !== a); setUpiApps(u); await AsyncStorage.setItem('upiApps', JSON.stringify(u)); };
 
-  const showAlert = (title, msg, onConfirm = null) => setAlertConfig({ visible: true, title, msg, onConfirm });
-  const closeAlert = () => setAlertConfig({ ...alertConfig, visible: false });
+  const showAlert = (title, msg, action = null, options = {}) => {
+    const buttons = Array.isArray(action) ? action : action
+      ? [{ text: 'Cancel', style: 'cancel' }, { text: options.label || 'Confirm', onPress: action, style: options.destructive ? 'destructive' : 'default' }]
+      : [{ text: 'OK' }];
+    setAlertConfig({ visible: true, title, msg, buttons });
+  };
+  const closeAlert = () => setAlertConfig({ visible: false, title: '', msg: '', buttons: [] });
 
   // --- 10. HELPERS & MATH ---
   const getFilteredExpenses = (timeRange) => {

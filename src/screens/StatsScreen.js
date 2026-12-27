@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Animated, Dimensions, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Animated, Dimensions } from 'react-native';
 import { Text, IconButton, Surface, Avatar } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -93,7 +93,7 @@ const CategoryBar = ({ category, amount, total, color, icon, currency }) => {
 // --- MAIN SCREEN ---
 export default function StatsScreen({ navigation }) {
   // ✨ FIX 1: Brought in 'expenses: allRawData'
-  const { getFilteredExpenses, expenses: allRawData, colors, currency, isDark } = useExpenses();
+  const { showAlert, getFilteredExpenses, expenses: allRawData, colors, currency, isDark } = useExpenses();
   const [timeFilter, setTimeFilter] = useState('Month');
 
   const todayDateStr = new Date().toISOString().split('T')[0];
@@ -162,7 +162,7 @@ export default function StatsScreen({ navigation }) {
   };
 
   const handleExport = () => {
-    Alert.alert(
+    showAlert(
       "Export Data",
       "Choose Export Format:",
       [
@@ -200,7 +200,7 @@ export default function StatsScreen({ navigation }) {
       await Sharing.shareAsync(fileUri);
     } catch (e) {
       console.error(e);
-      Alert.alert("Export Error", "Failed to generate CSV.");
+      showAlert("Export Error", "Failed to generate CSV.");
     }
   };
 
@@ -266,7 +266,7 @@ export default function StatsScreen({ navigation }) {
       await Sharing.shareAsync(newUri);
     } catch (e) {
       console.error(e);
-      Alert.alert("Export Error", "Failed to generate PDF.");
+      showAlert("Export Error", "Failed to generate PDF.");
     }
   };
 
