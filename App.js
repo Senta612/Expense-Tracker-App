@@ -5,7 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import * as Notifications from 'expo-notifications';
+import * as Notifications from './src/localNotifications';
 
 import { ExpenseProvider, useExpenses } from './src/context/ExpenseContext';
 import HomeScreen from './src/screens/HomeScreen';

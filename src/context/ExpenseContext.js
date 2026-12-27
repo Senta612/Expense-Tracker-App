@@ -3,7 +3,7 @@ import { Button, View, Text } from 'react-native';
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
+import * as Notifications from '../localNotifications';
 
 const ExpenseContext = createContext();
 

@@ -1,15 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, LayoutAnimation, UIManager, Animated, Keyboard, Vibration, Linking, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform, LayoutAnimation, Animated, Keyboard, Vibration, Linking, Alert } from 'react-native';
 import { Text, Switch, IconButton, Button, TextInput, Surface, Avatar } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Notifications from 'expo-notifications';
+import * as Notifications from '../localNotifications';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useExpenses } from '../context/ExpenseContext';
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  try { UIManager.setLayoutAnimationEnabledExperimental(true); } catch (e) { /* no-op on New Architecture */ }
-}
 
 // --- 1. REMINDER CARD COMPONENT ---
 const ReminderCard = ({ item, index, colors, onDeletePress, onSave, onToggle, isOpen, toggleExpand, onCancelNew, isDeleting }) => {

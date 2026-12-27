@@ -1,6 +1,6 @@
 // src/screens/AddExpenseScreen.js
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, KeyboardAvoidingView, Dimensions, LayoutAnimation, UIManager } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, KeyboardAvoidingView, Dimensions } from 'react-native';
 import { Text, IconButton, SegmentedButtons } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useExpenses } from '../context/ExpenseContext';
@@ -11,9 +11,6 @@ import IncomeForm from '../components/IncomeForm';
 
 const { width } = Dimensions.get('window');
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  try { UIManager.setLayoutAnimationEnabledExperimental(true); } catch (e) { /* no-op on New Architecture */ }
-}
 
 
 export default function AddExpenseScreen({ navigation, route }) {
