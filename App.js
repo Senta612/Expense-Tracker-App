@@ -4,7 +4,7 @@ import { Provider as PaperProvider, IconButton } from 'react-native-paper';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Notifications from './src/localNotifications';
 
 import { ExpenseProvider, useExpenses } from './src/context/ExpenseContext';
@@ -57,6 +57,8 @@ const renderWhatsAppTab = (focused, outlineIcon, filledIcon, colors) => {
 
 function MainTabs() {
   const { colors } = useExpenses();
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Platform.OS === 'android' ? Math.max(12, insets.bottom) : 28;
 
   return (
     <Tab.Navigator
@@ -66,8 +68,8 @@ function MainTabs() {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          height: Platform.OS === 'ios' ? 88 : 80,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 12,
+          height: (Platform.OS === 'ios' ? 60 : 68) + bottomPadding,
+          paddingBottom: bottomPadding,
           paddingTop: 0,
           elevation: 0,
           shadowOpacity: 0,
